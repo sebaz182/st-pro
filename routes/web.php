@@ -10,4 +10,5 @@ Route::get('dashboard', DashboardController::class)->middleware('auth')->name('d
 
 require __DIR__.'/settings.php';
 require __DIR__.'/security.php';
+require __DIR__.'/clients.php';
 require __DIR__.'/auth.php';

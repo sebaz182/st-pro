@@ -12,6 +12,7 @@
 use App\Enums\DefaultRole;
 use App\Enums\PermissionName;
 use App\Models\BusinessProfile;
+use App\Models\Client;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
@@ -70,6 +71,15 @@ dataset('security endpoints', [
     'business.logo.destroy' => [PermissionName::SettingsBusiness, fn (TestCase $t): TestResponse => $t->delete(route('business.logo.destroy'))],
     'modules.index' => [PermissionName::SettingsModules, fn (TestCase $t): TestResponse => $t->get(route('modules.index'))],
     'modules.update' => [PermissionName::SettingsModules, fn (TestCase $t): TestResponse => $t->put(route('modules.update', 'agenda'), ['enabled' => false])],
+    'clients.index' => [PermissionName::ClientsView, fn (TestCase $t): TestResponse => $t->get(route('clients.index'))],
+    'clients.create' => [PermissionName::ClientsCreate, fn (TestCase $t): TestResponse => $t->get(route('clients.create'))],
+    'clients.store' => [PermissionName::ClientsCreate, fn (TestCase $t): TestResponse => $t->post(route('clients.store'), ['name' => 'Nuevo', 'email' => 'nuevo@example.com'])],
+    'clients.quick-store' => [PermissionName::ClientsCreate, fn (TestCase $t): TestResponse => $t->post(route('clients.quick-store'), ['name' => 'Nuevo', 'email' => 'nuevo@example.com'])],
+    'clients.show' => [PermissionName::ClientsView, fn (TestCase $t): TestResponse => $t->get(route('clients.show', Client::factory()->create()))],
+    'clients.edit' => [PermissionName::ClientsUpdate, fn (TestCase $t): TestResponse => $t->get(route('clients.edit', Client::factory()->create()))],
+    'clients.update' => [PermissionName::ClientsUpdate, fn (TestCase $t): TestResponse => $t->put(route('clients.update', Client::factory()->create()), ['name' => 'Otro', 'email' => 'otro@example.com'])],
+    'clients.destroy' => [PermissionName::ClientsDelete, fn (TestCase $t): TestResponse => $t->delete(route('clients.destroy', Client::factory()->create()))],
+    'clients.history' => [PermissionName::ClientsHistory, fn (TestCase $t): TestResponse => $t->get(route('clients.history', Client::factory()->create()))],
 ]);
 
 beforeEach(function () {
@@ -147,6 +157,18 @@ test('Recepción y Técnico no tienen permisos de Configuración por defecto', f
     }
 
     expect(Role::query()->admin()->first()->hasPermissionTo('settings.modules'))->toBeTrue();
+});
+
+test('una respuesta 403 de Clientes no crea, modifica ni borra nada', function () {
+    $client = Client::factory()->create(['name' => 'Intacto']);
+    $this->actingAs(userWithAllPermissionsExcept(PermissionName::ClientsCreate, PermissionName::ClientsUpdate, PermissionName::ClientsDelete));
+
+    $this->post(route('clients.store'), ['name' => 'Nuevo', 'email' => 'nuevo@example.com'])->assertForbidden();
+    $this->put(route('clients.update', $client), ['name' => 'Cambiado', 'email' => 'x@example.com'])->assertForbidden();
+    $this->delete(route('clients.destroy', $client))->assertForbidden();
+
+    expect(Client::query()->count())->toBe(1)
+        ->and($client->fresh()->name)->toBe('Intacto');
 });
 
 test('las preferencias propias de apariencia piden sesión pero no permisos', function () {

@@ -71,7 +71,7 @@ class BusinessProfileController extends Controller
             ],
             'options' => [
                 'provinces' => Province::options(),
-                'tax_conditions' => TaxCondition::options(),
+                'tax_conditions' => TaxCondition::businessOptions(),
                 'timezones' => $this->timezones(),
                 'user_themes' => array_map(
                     fn (string $theme) => ['value' => $theme, 'label' => __("business.themes.{$theme}")],

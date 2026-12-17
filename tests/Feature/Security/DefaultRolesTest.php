@@ -22,9 +22,9 @@ test('todo permiso declara sus roles por defecto e incluye al Administrador', fu
         ->and(array_values(array_unique($roles, SORT_REGULAR)))->toBe($roles);
 })->with(PermissionName::cases());
 
-test('los permisos de Seguridad son solo del Administrador', function () {
+test('Recepción solo recibe los permisos de clientes y el Técnico ninguno por ahora', function () {
     expect(PermissionName::forDefaultRole(DefaultRole::Admin))->toBe(PermissionName::cases())
-        ->and(PermissionName::forDefaultRole(DefaultRole::Reception))->toBe([])
+        ->and(PermissionName::forDefaultRole(DefaultRole::Reception))->toBe([PermissionName::ClientsView, PermissionName::ClientsCreate, PermissionName::ClientsUpdate])
         ->and(PermissionName::forDefaultRole(DefaultRole::Technician))->toBe([]);
 });
 

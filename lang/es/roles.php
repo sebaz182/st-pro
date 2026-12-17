@@ -20,6 +20,7 @@ return [
         'roles' => 'Roles',
         'activity' => 'Registro de actividad',
         'settings' => 'Configuración',
+        'clients' => 'Clientes',
     ],
 
     // Names the default roles are created with (App\Enums\DefaultRole).

@@ -18,7 +18,7 @@ test('muestra el formulario con los permisos agrupados', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('roles/Create')
-            ->has('permissions', 4)
+            ->has('permissions', 5)
             ->where('permissions.0.group', 'users')
             ->has('permissions.0.permissions', 6)
             ->where('permissions.1.group', 'roles')

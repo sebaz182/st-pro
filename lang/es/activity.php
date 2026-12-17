@@ -75,6 +75,15 @@ return [
         'is_technician' => 'Puede ser asignado como técnico',
         'roles' => 'Roles',
         'permissions' => 'Permisos',
+        'type' => 'Tipo',
+        'document_type' => 'Tipo de documento',
+        'document_number' => 'Número de documento',
+        'tax_condition' => 'Condición frente al IVA',
+        'mobile_phone' => 'Celular',
+        'phone' => 'Teléfono',
+        'address' => 'Dirección',
+        'city' => 'Ciudad',
+        'notes' => 'Notas internas',
     ],
 
     'context' => [

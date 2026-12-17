@@ -11,6 +11,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Policies\ActivityPolicy;
 use App\Policies\BusinessProfilePolicy;
+use App\Policies\ClientPolicy;
 use App\Policies\ModulePolicy;
 use App\Support\AppSettings;
 use App\Support\Mail\MailSafety;
@@ -131,6 +132,7 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::policy(Activity::class, ActivityPolicy::class);
         Gate::policy(BusinessProfile::class, BusinessProfilePolicy::class);
+        Gate::policy(Client::class, ClientPolicy::class);
         Gate::policy(Module::class, ModulePolicy::class);
     }
 }

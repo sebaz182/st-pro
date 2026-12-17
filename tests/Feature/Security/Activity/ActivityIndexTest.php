@@ -71,6 +71,7 @@ test('ofrece las opciones de los filtros', function () {
                 ['value' => 'role', 'label' => 'Rol'],
                 ['value' => 'business_profile', 'label' => 'Datos del negocio'],
                 ['value' => 'setting', 'label' => 'Parámetro'],
+                ['value' => 'client', 'label' => 'Cliente'],
             ])
             ->has('events', count(ActivityEvent::cases()))
             ->where('logs', [

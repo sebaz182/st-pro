@@ -65,6 +65,7 @@ class Client extends Model
         static::saving(function (self $client) {
             $client->name_normalized = ClientNameNormalizer::normalize($client->name);
             $client->mobile_e164 = self::toE164($client->mobile_phone);
+            $client->tax_condition ??= TaxCondition::FinalConsumer;
             $client->document_number = self::normalizeDocumentNumber($client->document_number, $client->document_type);
         });
     }
@@ -153,6 +154,16 @@ class Client extends Model
     public function scopeOfType(Builder $query, ClientType|string $type): void
     {
         $query->where('type', $type instanceof ClientType ? $type->value : $type);
+    }
+
+    /**
+     * Open work orders of the client. Extension point of the delete warning
+     * (docs 5: a client with open OTs can be removed, with a notice). Pending
+     * for Step 4: it will count the open work orders when they exist.
+     */
+    public function openWorkOrdersCount(): int
+    {
+        return 0;
     }
 
     public function getActivitylogOptions(): LogOptions

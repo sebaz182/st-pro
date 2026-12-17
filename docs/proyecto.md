@@ -89,7 +89,7 @@ Seguridad, Configuración del negocio con marca, Clientes, Equipos con catálogo
 - Importación de clientes (ver pregunta 6).
 - Campana de notificaciones internas (ver pregunta 10).
 - Exportar a Excel o PDF (en v1 solo CSV de informes).
-- Botón de sugerencias.
+- Botón de sugerencias y reporte de errores: previsto, sección 18.1. Se decide si entra en el Paso 10 o después de la v1.
 
 ---
 
@@ -102,6 +102,7 @@ ST Pro es **modular**: hay un núcleo que siempre está y módulos que el Admini
 | Núcleo | (siempre) | v1 | Seguridad, Configuración, Clientes, Equipos, Órdenes de trabajo, Presupuestos, Cobros, Entrega, Garantía, Avisos por mail, Link público, Comprobantes, Inicio e Informes |
 | **Agenda** | `agenda` | v1, prendido por defecto | Turnos que carga el personal, horario de atención, días no laborables, recordatorios y "Recibir equipo" (sección 12) |
 | **Stock de repuestos** | `stock` | Próxima etapa | Catálogo de repuestos, existencias, movimientos, proveedores y consumo desde la OT (1.7) |
+| Sugerencias y errores | `feedback` | Previsto (18.1) | Botón para mandar sugerencias y reportar errores al desarrollador |
 | WhatsApp | `whatsapp` | Futuro | Envío de avisos por la API de WhatsApp |
 | Reserva online | `online_booking` | Futuro, requiere Agenda | El cliente saca turno solo |
 
@@ -761,7 +762,35 @@ El administrador ve en Inicio el **checklist de puesta en marcha** con links a c
 | Salud: `/up` y `ops:check` (cola, scheduler, disco, último respaldo), heartbeat de la cola y alertas de errores por mail a la casilla del proveedor (nosotros), no a la del cliente | Paso 10 |
 | Checklist del `.env` y de puesta en marcha (`docs/instalacion.md`) | Paso 10 |
 
-No se trae: el botón de sugerencias (cada base es de un cliente distinto, así que habría que centralizarlo; queda para después) ni `demo:purge`.
+No se trae el botón de sugerencias de SAC tal cual (allá las sugerencias quedan en la propia base) ni `demo:purge`. En ST Pro las sugerencias tienen que llegarle al desarrollador desde todas las instalaciones: ver 18.1.
+
+### 18.1 Sugerencias y reporte de errores (previsto)
+
+Un botón para que cualquier usuario de cualquier instalación mande una sugerencia o reporte un error, y **le llegue al desarrollador** (el proveedor de ST Pro), no al administrador del comercio.
+
+**Para el usuario**
+
+- Botón "Sugerencias y errores" en el menú del usuario, con un diálogo corto: tipo (**Sugerencia**, **Error** o **Consulta**), texto, una captura opcional (la pantalla actual tomada en el navegador o un archivo, con tope de tamaño) y un "¿Te podemos contactar?".
+- Al enviar ve "¡Gracias! Lo recibimos" y puede consultar sus envíos y su estado en "Mis sugerencias".
+
+**Qué se manda sin que el usuario lo escriba**
+
+- Instalación (slug y nombre del negocio), versión de ST Pro, pantalla y URL interna, fecha y hora, navegador y tamaño de pantalla, y el rol del usuario.
+- Si es un error, el último error del servidor asociado a esa sesión (código y mensaje, sin datos de la request) si hubo uno en los últimos minutos.
+- **Nunca** datos de clientes, contraseñas, tokens ni el contenido de los formularios. El nombre y el mail del usuario van solo si marcó que lo pueden contactar.
+
+**Cómo le llega al desarrollador**
+
+- **Etapa 1 (simple)**: se guarda en la propia instalación (`feedback_reports`, con estado) y se envía por la cola a la **casilla del proveedor** (`FEEDBACK_MAIL_TO` en `.env`, la misma infraestructura de las alertas de errores), con el asunto `[<instalación>] Sugerencia: <primeras palabras>` y la captura adjunta. Respondés desde tu mail y queda el contacto.
+- **Etapa 2 (central)**: un pequeño **panel del proveedor** que recibe los reportes de todas las instalaciones por una API autenticada con un token por instancia (`FEEDBACK_ENDPOINT` y `FEEDBACK_TOKEN` en `.env`), con listado, filtros por instalación y tipo, estados (nuevo, en análisis, planificado, resuelto, descartado) y respuesta al usuario, que la ve en "Mis sugerencias". Si el panel no responde, el envío queda en la cola y se reintenta; si sigue fallando, cae al mail de la etapa 1.
+- Las **alertas automáticas de errores** (`ops:check` y el canal de log `alerts`) siguen por su lado y pueden sumarse al mismo panel en la etapa 2.
+
+**Encaje en el sistema**
+
+- Es un módulo más (1.6, clave `feedback`), prendido por defecto, con permiso `feedback.create` para todos los roles. Ver los envíos de todos los usuarios de la instalación (`feedback.view`) queda solo para el Administrador.
+- Throttle (por ejemplo, 10 envíos por hora por usuario) y validación del adjunto (solo imagen, recodificada como el logo).
+
+
 
 ---
 

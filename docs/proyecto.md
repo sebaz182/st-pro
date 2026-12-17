@@ -202,10 +202,24 @@ Hay dos piezas, porque los datos son de dos tipos distintos.
 ### 4.2 Qué se porta de SAC-taller (como idea, con código nuevo)
 
 - **`LogoProcessor`**: PNG y JPG se recodifican con GD; los SVG se sanean con `enshrined/svg-sanitize` y se genera además una versión PNG. El logo se guarda en el disco privado y se sirve por ruta, con caché inmutable.
-- **`BrandColor`**: variables CSS para modo claro y oscuro, con contraste WCAG.
+- **`BrandColor`** (colorimetría del negocio, igual que SAC-taller, `docs/modulos/configuracion.md` sección 4.6 de ese repo): ver 4.2.1.
 - **`BusinessDetails`**: con la regla "lo que no está cargado no se imprime". La usan los PDF, los mails y el link público.
 - **`BusinessClock`**: "hoy" y límites de días en la zona del negocio.
 - **Remitente de mails**: el nombre es el del negocio y el Reply-To es su mail de contacto. La dirección SMTP queda en `.env`.
+
+#### 4.2.1 Colorimetría del negocio
+
+Cada servicio técnico elige el color de su marca y todo el sistema lo toma. Se porta el mecanismo de SAC-taller tal cual:
+
+- **Dato**: `business_profile.brand_color` (`#rrggbb`, minúsculas, nullable). Sin color, queda el tema neutro.
+- **Pantalla** (Configuración → Negocio, `settings.business`): componente `BrandColorField` con selector de color (`<input type="color">`), campo hexadecimal y muestra. Suma una fila de **colores sugeridos** para elegir con un clic, y una **vista previa en vivo** (botón, menú lateral y encabezado de PDF, en modo claro y oscuro) antes de guardar.
+- **Cálculo** (`App\Support\BrandColor`, clase pura con tests): a partir del hex genera las variables HSL de `app.css` para claro y oscuro (`--primary`, `--primary-foreground`, `--ring`, `--sidebar-primary`, `--sidebar-primary-foreground`, `--sidebar-ring`). Si el color no llega a contraste 3:1 contra el fondo, se oscurece (claro) o se aclara (oscuro) hasta llegar; el texto encima es blanco o casi negro, el de mejor contraste (objetivo 4.5:1). Así cualquier color que elija el cliente se lee bien.
+- **Dónde se aplica**:
+  - Interfaz: botones, links, foco, menú lateral, login. `app.blade.php` imprime un `<style id="brand-theme">` con las variables en la primera carga (sin parpadeo) y `useBrandTheme` lo actualiza en cada navegación de Inertia (con `textContent`, nunca `innerHTML`). Funciona en modo claro y oscuro.
+  - Mails: botón con la variante clara (`BrandColor::mailButton`).
+  - PDF (presupuesto, comprobantes, certificado) y link público: color en encabezado y detalles. El ticket térmico y la etiqueta son en blanco y negro.
+- **Junto con el color**: logo (4.2), favicon generado del logo y nombre del negocio en el título de la pestaña y el menú. El nombre del producto (`APP_NAME`) nunca se muestra al cliente final.
+- Se corrige de paso `--sidebar-primary` en `.dark` de `app.css` si viene con comas (rompe la opacidad), como en SAC-taller.
 
 ### 4.3 Parámetros (`settings`)
 
@@ -662,7 +676,7 @@ Cada paso cierra con la definición de terminado: tests de feature con casos 403
 | # | Paso | Agentes | Sesiones |
 |---|---|---|---|
 | 0 | **Arranque del repo con Seguridad**: Laravel nuevo con versiones exactas, bases `st_pro` y `st_pro_test`, vhost `st-pro.test`, copia y depuración de Seguridad (sección 3), `roles.key`, `is_technician`, `DefaultRole`, `CLAUDE.md` y agentes de ST Pro, suite de Seguridad en verde | base-de-datos → backend → frontend-ux → qa | 2 |
-| 1 | Configuración del negocio: `business_profile`, `settings`, logo, color, `BusinessClock`, `BusinessDetails`, remitente de mails; versión, CHANGELOG y CI | base-de-datos → backend → frontend-ux → qa | 1,5 |
+| 1 | Configuración del negocio: `business_profile`, `settings`, logo, colorimetría (4.2.1), `BusinessClock`, `BusinessDetails`, remitente de mails; versión, CHANGELOG y CI | base-de-datos → backend → frontend-ux → qa | 1,5 |
 | 2 | Clientes | base-de-datos → backend → frontend-ux → qa | 1 |
 | 3 | Equipos y catálogo con seeder | base-de-datos → backend → frontend-ux → qa | 1 |
 | 4 | OT, núcleo: ingreso, estados, asignación, diagnóstico, notas, contraseña, etiqueta, comprobante de ingreso (A4 y ticket térmico con QR), ruta `/ot/{number}`, `documents` | base-de-datos → backend → frontend-ux → seguridad → qa | 3 |

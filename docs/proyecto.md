@@ -225,7 +225,7 @@ Hay dos niveles: **la empresa define su identidad** (color de marca y un tema pr
 - **Default de un usuario nuevo**: el tema de la empresa si está activo; si no, "Según el sistema". La empresa puede elegir otro default (`appearance.default_theme`).
 - Si la empresa desactiva su tema, quien lo tenía elegido pasa al default sin error.
 
-**B. Lo que define la empresa** (Configuración → Negocio → Apariencia, `settings.business`)
+**B. Lo que define la empresa** (Configuración → Negocio, sección Apariencia, junto con los datos y el logo; `settings.business`)
 
 1. **Color de marca** (`business_profile.brand_color`, `#rrggbb`, nullable): se usa en Claro, Oscuro y Según el sistema. Sin color, tema neutro.
 2. **Tema de la empresa** (`business_profile.theme`, json, nullable, y `theme_enabled`): una paleta a gusto, con colores propios:
@@ -282,8 +282,12 @@ Hay dos niveles: **la empresa define su identidad** (color de marca y un tema pr
 
 Configuración con pestañas, cada una con su permiso:
 
-- **Negocio**: datos y logo (`settings.business`).
-- **Apariencia**: color de marca, tema de la empresa, tema por defecto y vista previa (`settings.business`).
+- **Negocio** (`settings.business`): una sola pantalla con todo lo que identifica al comercio, en secciones:
+  1. **Datos**: nombre, razón social, CUIT y condición de IVA, domicilio, contacto, redes, horario en texto, pie de los comprobantes.
+  2. **Logo**: subir, ver y quitar; de él sale el favicon.
+  3. **Apariencia**: color de marca, tema de la empresa con sus colores, tema por defecto de los usuarios, sugeridos y vista previa en vivo (4.2.1).
+  4. **Regional**: zona horaria y moneda.
+  La vista previa usa el logo y el nombre cargados en la misma pantalla, aunque todavía no se hayan guardado.
 - **Avisos**: activar cada plantilla y editar su texto (`settings.business`).
 - **Taller**: parámetros, textos, numeración y etiqueta (`settings.workshop`).
 - **Equipos**: tipos, marcas, modelos y accesorios por tipo (`settings.workshop`).

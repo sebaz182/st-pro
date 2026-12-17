@@ -15,7 +15,7 @@
 9. Cobros
 10. Entrega y retiro
 11. Garantía
-12. Agenda de turnos
+12. Agenda (módulo)
 13. Avisos al cliente
 14. Link público de consulta
 15. Comprobantes PDF y etiqueta
@@ -81,7 +81,7 @@ Seguridad, Configuración del negocio con marca, Clientes, Equipos con catálogo
 - Reserva online de turnos.
 - Portal de clientes.
 - API móvil.
-- Stock de repuestos y proveedores.
+- Stock de repuestos y proveedores: es la **próxima etapa** y entra como módulo (1.7). La v1 queda preparada.
 - Facturación electrónica (AFIP/ARCA), caja diaria y arqueo.
 - Fotos del ingreso.
 - Firma digital en pantalla.
@@ -92,6 +92,42 @@ Seguridad, Configuración del negocio con marca, Clientes, Equipos con catálogo
 - Botón de sugerencias.
 
 ---
+
+### 1.6 Sistema modular
+
+ST Pro es **modular**: hay un núcleo que siempre está y módulos que el Administrador prende y apaga en Configuración → Módulos, sin tocar código.
+
+| Módulo | Clave | Estado | Qué agrega |
+|---|---|---|---|
+| Núcleo | (siempre) | v1 | Seguridad, Configuración, Clientes, Equipos, Órdenes de trabajo, Presupuestos, Cobros, Entrega, Garantía, Avisos por mail, Link público, Comprobantes, Inicio e Informes |
+| **Agenda** | `agenda` | v1, prendido por defecto | Turnos que carga el personal, horario de atención, días no laborables, recordatorios y "Recibir equipo" (sección 12) |
+| **Stock de repuestos** | `stock` | Próxima etapa | Catálogo de repuestos, existencias, movimientos, proveedores y consumo desde la OT (1.7) |
+| WhatsApp | `whatsapp` | Futuro | Envío de avisos por la API de WhatsApp |
+| Reserva online | `online_booking` | Futuro, requiere Agenda | El cliente saca turno solo |
+
+**Cómo funciona** (`App\Support\Modules`, enum `Module`):
+
+- Cada módulo declara su clave, su nombre, sus dependencias, sus permisos, sus rutas, sus ítems de menú, sus tarjetas de Inicio y sus plantillas de aviso.
+- Estado en `settings` (`modules.<clave>`). Lo cambia solo quien tiene `settings.modules` (Administrador) y queda en el log `settings`.
+- **Apagado** significa:
+  - las rutas responden 404 (middleware `module:<clave>`);
+  - desaparece del menú, de Inicio, de Avisos y de la matriz de permisos;
+  - los comandos programados del módulo no corren.
+- **Apagar no borra nada.** Los datos quedan y vuelven al prenderlo. Una OT que nació de un turno sigue mostrando el dato aunque la Agenda esté apagada.
+- Un módulo con dependencias no se prende si falta la otra (por ejemplo, Reserva online sin Agenda).
+- El núcleo no depende de ningún módulo. Los módulos se enganchan al núcleo por puntos de extensión: eventos de la OT (`WorkOrderReceived`, `WorkOrderReady`, `WorkOrderDelivered`, `QuoteAccepted`) y secciones opcionales de la ficha de la OT.
+- Código por módulo en carpetas propias (`app/Actions/Agenda/`, `routes/agenda.php`, `resources/js/pages/agenda/`, `lang/es/agenda.php`, `tests/Feature/Agenda/`), así un módulo nuevo no toca los existentes.
+
+### 1.7 Preparado para Stock de repuestos (próxima etapa)
+
+La v1 no tiene stock, pero nada lo bloquea:
+
+- `quote_lines.kind = part` ya distingue los repuestos de la mano de obra. El módulo Stock agrega `quote_lines.product_id` (nullable) para elegir el repuesto del catálogo, con precio sugerido.
+- La OT tendrá una sección "Repuestos usados" (`work_order_parts`): se descuenta del stock **al usar el repuesto en la reparación**, no al presupuestar, y se devuelve si se anula.
+- Tablas previstas: `products` (código, descripción, compatibilidad por tipo, marca y modelo de equipo del catálogo de la sección 6, costo, precio y stock mínimo), `stock_movements` (entradas, salidas, ajustes, siempre con motivo y usuario), `suppliers` y compras simples.
+- Montos con `brick/math`, como presupuestos y cobros. Informe de margen por OT (precio menos costo de repuestos).
+- Alertas de stock mínimo en Inicio.
+- Se diseña en detalle (`docs/modulos/stock.md`) cuando termine la v1.
 
 ## 2. Usuarios, roles y permisos
 
@@ -118,7 +154,8 @@ Enum `PermissionName` con `defaultRoles(): list<DefaultRole>`. Un test verifica 
 | `activity.view` | Registro de actividad global | ✓ | | |
 | `settings.business` | Datos del negocio, logo, color, textos y plantillas de avisos | ✓ | | |
 | `settings.workshop` | Parámetros del taller y catálogo de equipos | ✓ | | |
-| `settings.agenda` | Horario de atención, días no laborables y motivos de turno | ✓ | | |
+| `settings.modules` | Prender y apagar módulos (1.6) | ✓ | | |
+| `settings.agenda` | Horario de atención, días no laborables y motivos de turno (módulo Agenda) | ✓ | | |
 | `clients.view` | Listado y ficha de clientes | ✓ | ✓ | |
 | `clients.create`, `clients.update` | Alta y edición de clientes | ✓ | ✓ | |
 | `clients.delete` | Baja (soft delete) | ✓ | | |
@@ -275,7 +312,7 @@ Hay dos niveles: **la empresa define su identidad** (color de marca y un tema pr
 | `workshop.intake_terms`, `warranty_terms`, `pickup_info` | textos de `lang/es` | Condiciones, garantía, dónde y cuándo retirar |
 | `workshop.status_texts.<estado>` | textos de `lang/es` | Texto al cliente por estado |
 | `messages.<plantilla>.enabled` / `.text` | true / texto de `lang/es` | Aviso activo y párrafo editable de cada aviso |
-| `modules.appointments` | true | Encender o apagar la Agenda |
+| `modules.agenda` | true | Módulo Agenda prendido o apagado (1.6) |
 | `appearance.default_theme` | `brand` si está activo, si no `system` | Tema de los usuarios nuevos |
 
 ### 4.4 Pantallas
@@ -291,7 +328,8 @@ Configuración con pestañas, cada una con su permiso:
 - **Avisos**: activar cada plantilla y editar su texto (`settings.business`).
 - **Taller**: parámetros, textos, numeración y etiqueta (`settings.workshop`).
 - **Equipos**: tipos, marcas, modelos y accesorios por tipo (`settings.workshop`).
-- **Agenda**: horario, días no laborables y motivos (`settings.agenda`).
+- **Agenda**: horario, días no laborables y motivos (`settings.agenda`). Solo con el módulo prendido.
+- **Módulos**: prender y apagar cada módulo, con su descripción y dependencias (`settings.modules`).
 
 La numeración solo se puede cambiar mientras no haya OT, o hacia un número mayor al último.
 
@@ -514,9 +552,9 @@ Cuánto debe el cliente (`WorkOrder::charges()`):
 
 ---
 
-## 12. Agenda de turnos
+## 12. Agenda (módulo)
 
-Se puede apagar con `modules.appointments`. Las ideas vienen de SAC-taller (`agenda.md`), adaptadas a equipos.
+Es el módulo `agenda` (1.6): se prende y se apaga desde Configuración → Módulos. Cada registro es un **turno**. Las ideas vienen de SAC-taller (`agenda.md`), adaptadas a equipos.
 
 | Tabla | Campos clave |
 |---|---|
@@ -711,7 +749,7 @@ Cada paso cierra con la definición de terminado: tests de feature con casos 403
 | # | Paso | Agentes | Sesiones |
 |---|---|---|---|
 | 0 | **Arranque del repo con Seguridad**: Laravel nuevo con versiones exactas, bases `st_pro` y `st_pro_test`, vhost `st-pro.test`, copia y depuración de Seguridad (sección 3), `roles.key`, `is_technician`, `DefaultRole`, `CLAUDE.md` y agentes de ST Pro, suite de Seguridad en verde | base-de-datos → backend → frontend-ux → qa | 2 |
-| 1 | Configuración del negocio: `business_profile`, `settings`, logo, colorimetría y temas por usuario (4.2.1), `BusinessClock`, `BusinessDetails`, remitente de mails; versión, CHANGELOG y CI | base-de-datos → backend → frontend-ux → qa | 2 |
+| 1 | Configuración del negocio y base modular (1.6: `Modules`, middleware `module:`, pantalla Módulos): `business_profile`, `settings`, logo, colorimetría y temas por usuario (4.2.1), `BusinessClock`, `BusinessDetails`, remitente de mails; versión, CHANGELOG y CI | base-de-datos → backend → frontend-ux → qa | 2 |
 | 2 | Clientes | base-de-datos → backend → frontend-ux → qa | 1 |
 | 3 | Equipos y catálogo con seeder | base-de-datos → backend → frontend-ux → qa | 1 |
 | 4 | OT, núcleo: ingreso, estados, asignación, diagnóstico, notas, contraseña, etiqueta, comprobante de ingreso (A4 y ticket térmico con QR), ruta `/ot/{number}`, `documents` | base-de-datos → backend → frontend-ux → seguridad → qa | 3 |

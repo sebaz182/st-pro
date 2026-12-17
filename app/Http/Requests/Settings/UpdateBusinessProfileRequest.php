@@ -17,6 +17,8 @@ class UpdateBusinessProfileRequest extends FormRequest
 {
     private const PHONE_FORMAT = '/^[\d\s+()\-]+$/';
 
+    private const NO_CONTROL = 'not_regex:/[\x00-\x1F\x7F]/';
+
     public const NETWORKS = ['instagram', 'facebook', 'tiktok', 'x', 'youtube'];
 
     public function authorize(): bool
@@ -68,12 +70,12 @@ class UpdateBusinessProfileRequest extends FormRequest
         $hex = ['regex:/^#[0-9a-f]{6}$/'];
 
         return [
-            'name' => ['required', 'string', 'max:120'],
-            'legal_name' => ['nullable', 'string', 'max:150'],
+            'name' => ['required', 'string', 'max:120', self::NO_CONTROL],
+            'legal_name' => ['nullable', 'string', 'max:150', self::NO_CONTROL],
             'tax_id' => ['nullable', 'digits:11', new Cuit],
             'tax_condition' => ['nullable', Rule::enum(TaxCondition::class)],
-            'street' => ['nullable', 'string', 'max:150'],
-            'city' => ['nullable', 'string', 'max:100'],
+            'street' => ['nullable', 'string', 'max:150', self::NO_CONTROL],
+            'city' => ['nullable', 'string', 'max:100', self::NO_CONTROL],
             'province' => ['nullable', Rule::enum(Province::class)],
             'postal_code' => ['nullable', 'regex:/^(\d{4}|[A-Z]\d{4}[A-Z]{3})$/'],
             'phone' => ['nullable', 'string', 'max:30', 'regex:'.self::PHONE_FORMAT, $this->minDigits(...)],
@@ -132,6 +134,10 @@ class UpdateBusinessProfileRequest extends FormRequest
             'phone.regex' => __('business.validation.phone'),
             'whatsapp.regex' => __('business.validation.whatsapp'),
             'currency_code.regex' => __('business.validation.currency_code'),
+            'name.not_regex' => __('business.validation.no_control'),
+            'legal_name.not_regex' => __('business.validation.no_control'),
+            'street.not_regex' => __('business.validation.no_control'),
+            'city.not_regex' => __('business.validation.no_control'),
             'tax_id.digits' => __('validation.cuit'),
         ];
     }

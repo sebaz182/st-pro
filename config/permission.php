@@ -118,7 +118,10 @@ return [
      * Set this to false if you want to implement custom logic for checking permissions.
      */
 
-    'register_permission_check_method' => true,
+    // false on purpose: AppServiceProvider registers the check itself, after denying
+    // the permissions of a switched-off module (a Gate::before that returns true
+    // would otherwise cut it short, also for the administrator).
+    'register_permission_check_method' => false,
 
     /*
      * When set to true, Laravel\Octane\Events\OperationTerminated event listener will be registered

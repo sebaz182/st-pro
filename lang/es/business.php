@@ -155,6 +155,7 @@ return [
     ],
 
     'validation' => [
+        'no_control' => 'El campo :attribute no puede tener saltos de línea ni caracteres de control.',
         'brand_color' => 'El color de marca debe tener el formato #rrggbb.',
         'theme_color' => 'El color debe tener el formato #rrggbb.',
         'theme_required' => 'Para activar el tema de la empresa tenés que definir sus colores.',

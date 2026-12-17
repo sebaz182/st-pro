@@ -52,7 +52,7 @@ class EmailChangedNotification extends Notification implements ShouldBeEncrypted
 
         return (new MailMessage)
             ->subject(__('users.mail.email_changed.subject', ['app' => BusinessProfile::current()->name]))
-            ->greeting(__('users.mail.email_changed.greeting', ['name' => $this->name]))
+            ->greeting(__('users.mail.email_changed.greeting', ['name' => Markdown::escape($this->name)]))
             ->line(__('users.mail.email_changed.intro', [
                 'app' => Markdown::escape(BusinessProfile::current()->name),
                 'email' => self::mask($this->newEmail),

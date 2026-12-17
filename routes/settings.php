@@ -33,8 +33,8 @@ Route::middleware('auth')->group(function () {
     // Business data, logo, colors and themes (settings.business).
     Route::get('settings/business', [BusinessProfileController::class, 'edit'])->name('business.edit');
     Route::put('settings/business', [BusinessProfileController::class, 'update'])->name('business.update');
-    Route::post('settings/business/theme-preview', [BusinessProfileController::class, 'previewTheme'])->name('business.theme-preview');
-    Route::post('settings/business/logo', [BusinessLogoController::class, 'store'])->name('business.logo.store');
+    Route::post('settings/business/theme-preview', [BusinessProfileController::class, 'previewTheme'])->middleware('throttle:60,1')->name('business.theme-preview');
+    Route::post('settings/business/logo', [BusinessLogoController::class, 'store'])->middleware('throttle:10,1')->name('business.logo.store');
     Route::delete('settings/business/logo', [BusinessLogoController::class, 'destroy'])->name('business.logo.destroy');
 
     // Modules on and off (settings.modules).

@@ -52,7 +52,7 @@ export function initializeTheme(initialProps?: PageProps): void {
 
 /** Writes the cookie that paints the first load (the server also sends it on save). */
 function writeCookie(theme: UserTheme): void {
-    document.cookie = `${COOKIE}=${theme}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
+    document.cookie = `${COOKIE}=${theme}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`;
 }
 
 export function useAppearance() {

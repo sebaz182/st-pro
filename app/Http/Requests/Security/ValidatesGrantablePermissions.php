@@ -26,7 +26,7 @@ trait ValidatesGrantablePermissions
     {
         return [
             'permissions' => ['present', 'array'],
-            'permissions.*' => ['string', 'distinct', Rule::enum(PermissionName::class)],
+            'permissions.*' => ['string', 'distinct', Rule::in(array_column(PermissionName::visible(), 'value'))],
         ];
     }
 

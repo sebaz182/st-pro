@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Enums\Module;
+use App\Enums\PermissionName;
 use App\Models\BusinessProfile;
 use App\Models\Role;
 use App\Models\Setting;
@@ -13,6 +14,7 @@ use App\Policies\ModulePolicy;
 use App\Support\AppSettings;
 use App\Support\Mail\MailSafety;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
@@ -102,6 +104,28 @@ class AppServiceProvider extends ServiceProvider
             MailSafety::redirectOutsideProduction();
             Event::listen(MessageSending::class, [MailSafety::class, 'guard']);
         }
+
+        // Permissions of a switched-off module are denied even if a role still
+        // holds them (also for the administrator). The rest is spatie's own
+        // check (register_permission_check_method is off in config/permission.php
+        // so that this callback is the first and only Gate::before).
+        Gate::before(function (Authorizable $user, string $ability, array &$arguments = []) {
+            $permission = PermissionName::tryFrom($ability);
+
+            if ($permission !== null && ! $permission->isVisible()) {
+                return false;
+            }
+
+            if (is_string($arguments[0] ?? null) && ! class_exists($arguments[0])) {
+                $guard = array_shift($arguments);
+            }
+
+            if (method_exists($user, 'checkPermissionTo')) {
+                return $user->checkPermissionTo($ability, $guard ?? null) ?: null;
+            }
+
+            return null;
+        });
 
         Gate::policy(Activity::class, ActivityPolicy::class);
         Gate::policy(BusinessProfile::class, BusinessProfilePolicy::class);

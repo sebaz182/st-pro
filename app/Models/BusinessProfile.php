@@ -48,8 +48,6 @@ class BusinessProfile extends Model
         'website',
         'social_media',
         'opening_hours_text',
-        'logo_path',
-        'logo_raster_path',
         'brand_color',
         'theme',
         'theme_enabled',
@@ -169,7 +167,7 @@ class BusinessProfile extends Model
         // logo_path and logo_raster_path are storage paths, not binary data.
         return LogOptions::defaults()
             ->useLogName(ActivityLog::Settings->value)
-            ->logOnly($this->fillable)
+            ->logOnly([...$this->fillable, 'logo_path', 'logo_raster_path'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
     }

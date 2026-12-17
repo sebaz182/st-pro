@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\PermissionName;
 use App\Models\BusinessProfile;
 use App\Models\User;
 use App\Support\BrandTheme;
@@ -82,7 +83,9 @@ class HandleInertiaRequests extends Middleware
                 'name' => $user->name,
                 'email' => $user->email,
             ],
-            'permissions' => $user->permissionNames()->sort()->values()->all(),
+            'permissions' => $user->permissionNames()
+                ->intersect(array_column(PermissionName::visible(), 'value'))
+                ->sort()->values()->all(),
         ];
     }
 }

@@ -79,6 +79,13 @@ final class LogoProcessor
             $this->fail($field);
         }
 
+        // A logo rarely needs <style>, and CSS can load remote resources: drop it.
+        $clean = preg_replace('#<style\b[^>]*>.*?</style\s*>|<style\b[^>]*/>#is', '', $clean);
+
+        if (! is_string($clean) || stripos($clean, '<style') !== false) {
+            $this->fail($field);
+        }
+
         return $clean;
     }
 

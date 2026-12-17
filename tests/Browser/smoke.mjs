@@ -243,7 +243,18 @@ await step('configuración propia: perfil, contraseña y apariencia', async () =
 const sidebarHeaderText = () => page.$eval('[data-sidebar="header"]', (element) => element.innerText);
 
 async function saveBusinessName(name) {
-    await page.click('#business-name', { clickCount: 3 });
+    // Empty the field for real (a triple click does not always select all of
+    // it, and the typed text was appended to the old name run after run).
+    await page.click('#business-name');
+    await page.keyboard.down('Control');
+    await page.keyboard.press('KeyA');
+    await page.keyboard.up('Control');
+    await page.keyboard.press('Backspace');
+
+    if ((await page.$eval('#business-name', (element) => element.value)) !== '') {
+        throw new Error('No se pudo vaciar el campo del nombre del negocio');
+    }
+
     await page.keyboard.type(name);
     await page.click('form button[type="submit"]');
     await page.waitForFunction((expected) => document.querySelector('[data-sidebar="header"]')?.innerText.includes(expected), {}, name);

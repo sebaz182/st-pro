@@ -66,9 +66,18 @@ arch('no se usa Gate::before para saltear las Policies')
     ->not->toUse(Gate::class)
     ->ignoring('App\Providers');
 
+test('Gate::before solo existe en AppServiceProvider (niega módulos apagados y delega en spatie)', function () {
+    $users = array_keys(array_filter(
+        [...appSources('Policies'), ...appSources('Http'), ...appSources('Providers'), ...appSources('Models')],
+        fn (string $code) => str_contains($code, 'Gate::before'),
+    ));
+
+    expect($users)->toBe(['Providers/AppServiceProvider.php']);
+});
+
 test('ni Policies, ni controladores, ni requests, ni middleware chequean nombres de roles', function () {
     $sources = [...appSources('Policies'), ...appSources('Http'), ...appSources('Providers')];
-    $pattern = '/->(hasRole|hasAnyRole|hasAllRoles|hasExactRoles|getRoleNames)\s*\(|Role::ADMIN|[\'"]admin[\'"]|Gate::before|[\'"]role(_or_permission)?:/';
+    $pattern = '/->(hasRole|hasAnyRole|hasAllRoles|hasExactRoles|getRoleNames)\s*\(|Role::ADMIN|[\'"]admin[\'"]|[\'"]role(_or_permission)?:/';
 
     $offenders = array_keys(array_filter($sources, fn (string $code) => preg_match($pattern, $code) === 1));
 

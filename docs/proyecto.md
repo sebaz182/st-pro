@@ -112,7 +112,8 @@ ST Pro es **modular**: hay un núcleo que siempre está y módulos que el Admini
 - **Apagado** significa:
   - las rutas responden 404 (middleware `module:<clave>`);
   - desaparece del menú, de Inicio, de Avisos y de la matriz de permisos;
-  - los comandos programados del módulo no corren.
+  - los comandos programados del módulo no corren;
+  - los permisos del módulo se niegan en el `Gate` aunque el rol los tenga.
 - **Apagar no borra nada.** Los datos quedan y vuelven al prenderlo. Una OT que nació de un turno sigue mostrando el dato aunque la Agenda esté apagada.
 - Un módulo con dependencias no se prende si falta la otra (por ejemplo, Reserva online sin Agenda).
 - El núcleo no depende de ningún módulo. Los módulos se enganchan al núcleo por puntos de extensión: eventos de la OT (`WorkOrderReceived`, `WorkOrderReady`, `WorkOrderDelivered`, `QuoteAccepted`) y secciones opcionales de la ficha de la OT.
@@ -234,7 +235,7 @@ Hay dos piezas, porque los datos son de dos tipos distintos.
   - `logo_path`, `logo_raster_path` (PNG para PDF y mails), `brand_color` (`#rrggbb`)
   - `timezone` (default `America/Argentina/Buenos_Aires`), `currency_code` (default `ARS`), `currency_symbol` (default `$`)
   - `document_footer`, auditoría y timestamps
-- **`settings`**: clave y valor para parámetros y textos (patrón de SAC). Los defaults viven en `config/stpro.php` y los textos por defecto en `lang/es/*`; sin fila, vale el default. Se leen con `AppSettings` y los cambios van al log `settings`.
+- **`settings`**: clave y valor para parámetros y textos (patrón de SAC). Los defaults viven en `config/stpro.php` y los textos por defecto en `lang/es/*`; sin fila, vale el default. Se leen con `AppSettings` y los cambios van al log `settings`. Un parámetro secreto (por ejemplo, un token de API) nunca va en `settings`: va en `.env` o, si debe editarse desde el sistema, cifrado y fuera del log.
 
 ### 4.2 Qué se porta de SAC-taller (como idea, con código nuevo)
 

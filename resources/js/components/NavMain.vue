@@ -30,7 +30,7 @@ const isActive = (item: NavItem): boolean => {
     }
 
     // The parent of a sub-menu is not highlighted when one of its sub-items is the current page.
-    if (item.children?.some((child) => isActiveUrl(page.url, child.href))) {
+    if (item.children?.some((child) => isActiveUrl(page.url, child.match ?? child.href))) {
         return false;
     }
 
@@ -61,8 +61,8 @@ const isActive = (item: NavItem): boolean => {
                 </SidebarMenuButton>
                 <SidebarMenuSub v-if="item.children && item.children.length > 0">
                     <SidebarMenuSubItem v-for="child in item.children" :key="child.href">
-                        <SidebarMenuSubButton as-child :is-active="isActiveUrl(page.url, child.href)">
-                            <Link :href="child.href" :aria-current="isActiveUrl(page.url, child.href) ? 'page' : undefined">
+                        <SidebarMenuSubButton as-child :is-active="isActiveUrl(page.url, child.match ?? child.href)">
+                            <Link :href="child.href" :aria-current="isActiveUrl(page.url, child.match ?? child.href) ? 'page' : undefined">
                                 <component :is="child.icon" v-if="child.icon" aria-hidden="true" />
                                 <span>{{ child.title }}</span>
                             </Link>

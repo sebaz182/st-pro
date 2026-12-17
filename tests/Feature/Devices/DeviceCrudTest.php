@@ -18,7 +18,6 @@ require_once __DIR__.'/Support.php';
 beforeEach(function () {
     seedPermissions();
     clearCatalog();
-    enablePagesWithoutVue();
     $this->admin = User::factory()->admin()->create();
     $this->client = Client::factory()->create();
 });

@@ -50,12 +50,6 @@ function phonePayload(array $overrides = []): array
     ];
 }
 
-function enablePagesWithoutVue(): void
-{
-    // The Vue screens are made by frontend-ux: the tests only check props and status.
-    config(['inertia.testing.ensure_pages_exist' => false]);
-}
-
 /**
  * The migration seeds the device catalog into every database (also the test
  * one). Tests that count or list catalog rows start from an empty catalog (the

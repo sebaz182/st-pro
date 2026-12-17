@@ -1,7 +1,7 @@
 import { usePermissions } from '@/composables/usePermissions';
 import type { NavGroup, NavItem } from '@/types';
 import { trans } from 'laravel-vue-i18n';
-import { Activity, Blocks, Building2, LayoutGrid, Settings, ShieldCheck, Users, UsersRound } from 'lucide-vue-next';
+import { Activity, Blocks, Building2, LayoutGrid, MonitorSmartphone, Settings, ShieldCheck, Smartphone, Users, UsersRound } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 /**
@@ -12,9 +12,16 @@ import { computed } from 'vue';
 export function useNavigation() {
     const { can } = usePermissions();
 
-    // Items of Configuración. Taller, Equipos and Agenda are added here when those modules exist.
+    // Items of Configuración. Taller and Agenda are added here when those modules exist.
     const settingsChildren = (): NavItem[] => [
         { title: trans('ui.nav.business'), href: route('business.edit', undefined, false), icon: Building2, permission: 'settings.business' },
+        {
+            title: trans('ui.nav.devices'),
+            href: route('catalog.types.index', undefined, false),
+            match: '/settings/devices',
+            icon: MonitorSmartphone,
+            permission: 'settings.workshop',
+        },
         { title: trans('ui.nav.modules'), href: route('modules.index', undefined, false), icon: Blocks, permission: 'settings.modules' },
     ];
 
@@ -35,6 +42,12 @@ export function useNavigation() {
                 label: trans('ui.nav.operation'),
                 items: visible([
                     { title: trans('ui.nav.clients'), href: route('clients.index', undefined, false), icon: UsersRound, permission: 'clients.view' },
+                    {
+                        title: trans('ui.nav.devices'),
+                        href: route('devices.index', undefined, false),
+                        icon: Smartphone,
+                        permission: 'work_orders.view',
+                    },
                 ]),
             },
             {

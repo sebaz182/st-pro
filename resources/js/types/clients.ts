@@ -89,6 +89,10 @@ export interface ClientSummary {
     document: string | null;
 }
 
+export interface ClientDeviceTabItem {
+    id: number;
+}
+
 export interface ClientTab {
     status: 'pending';
     items: unknown[];

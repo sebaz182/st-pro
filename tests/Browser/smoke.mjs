@@ -10,8 +10,10 @@
  * response >= 400 of a page or Inertia request, failed request, or a
  * translation key shown as text (for example "users.index.title").
  *
- * It only reads: forms and dialogs are opened, never submitted. The login
- * and logout leave their entries in the "auth" activity log, as any login.
+ * It reads, except in three steps that change a setting and put it back as it
+ * was: the business name (Configuración > Negocio), the Agenda module (off and
+ * on again) and the theme of the user (each theme, then the original one).
+ * The login and logout leave their entries in the "auth" activity log.
  *
  * Environment variables:
  * - BROWSER_BASE_URL   default http://st-pro.test
@@ -143,7 +145,7 @@ async function waitForComponent(component) {
 async function assertNoRawKeys() {
     const raw = await page.evaluate(() => {
         const text = document.body.innerText;
-        const matches = text.match(/\b(?:ui|users|roles|activity|permissions|auth|invitations|passwords|validation)\.[a-z_]+(?:\.[a-z_]+)*\b/g);
+        const matches = text.match(/\b(?:ui|users|roles|activity|permissions|auth|invitations|passwords|validation|settings|business|modules)\.[a-z_]+(?:\.[a-z_]+)*\b/g);
 
         return matches ?? [];
     });
@@ -237,20 +239,112 @@ await step('configuración propia: perfil, contraseña y apariencia', async () =
     await visit('/settings/appearance', 'settings/Appearance');
 });
 
-await step('modo oscuro', async () => {
-    await page.evaluate(() => {
-        localStorage.setItem('appearance', 'dark');
-    });
-    await visit('/users', 'users/Index');
+/** Text of the header of the sidebar (logo and business name). */
+const sidebarHeaderText = () => page.$eval('[data-sidebar="header"]', (element) => element.innerText);
 
-    const dark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
-    if (!dark) {
-        throw new Error('No se aplicó el modo oscuro');
+async function saveBusinessName(name) {
+    await page.click('#business-name', { clickCount: 3 });
+    await page.keyboard.type(name);
+    await page.click('form button[type="submit"]');
+    await page.waitForFunction((expected) => document.querySelector('[data-sidebar="header"]')?.innerText.includes(expected), {}, name);
+    await page.waitForNetworkIdle({ idleTime: 500 });
+}
+
+await step('negocio: guardar el nombre y verlo en el menú', async () => {
+    await visit('/settings/business', 'settings/Business');
+
+    for (const id of ['#business-name', '#business-brand_color', '#business-timezone', '#business-theme_enabled']) {
+        if ((await page.$(id)) === null) {
+            throw new Error(`Falta el campo ${id} en Negocio`);
+        }
     }
 
-    await page.evaluate(() => {
-        localStorage.setItem('appearance', 'light');
-    });
+    const original = await page.$eval('#business-name', (element) => element.value);
+    const changed = `${original || 'Servicio técnico'} QA`;
+
+    await saveBusinessName(changed);
+
+    if (!(await sidebarHeaderText()).includes(changed)) {
+        throw new Error('El nombre guardado no aparece en el menú');
+    }
+
+    if (!(await page.title()).includes(changed)) {
+        throw new Error(`El título de la pestaña no tiene el nombre del negocio: ${await page.title()}`);
+    }
+
+    // Back to how it was.
+    await saveBusinessName(original || 'Servicio técnico');
+});
+
+/** Clicks the switch of a module and waits for its new state. */
+async function setModule(key, enabled) {
+    const selector = `#module-${key}`;
+    const state = () => page.$eval(selector, (element) => element.getAttribute('aria-checked') === 'true');
+
+    if ((await state()) === enabled) {
+        return;
+    }
+
+    if (await page.$eval(selector, (element) => element.hasAttribute('disabled'))) {
+        throw new Error(`El interruptor del módulo ${key} está deshabilitado`);
+    }
+
+    await page.click(selector);
+
+    if (!enabled) {
+        // Switching off asks first and says that the data stays.
+        await page.waitForSelector('[role="alertdialog"]');
+        const text = await page.$eval('[role="alertdialog"]', (element) => element.innerText);
+
+        if (!text.includes('no se borran')) {
+            throw new Error('La confirmación no aclara que los datos no se borran');
+        }
+
+        const [confirm] = await page.$$('xpath/.//*[@role="alertdialog"]//button[contains(normalize-space(.), "Apagar módulo")]');
+        await confirm.click();
+    }
+
+    await page.waitForFunction(
+        (id, expected) => document.querySelector(id)?.getAttribute('aria-checked') === String(expected),
+        {},
+        selector,
+        enabled,
+    );
+    await page.waitForNetworkIdle({ idleTime: 500 });
+}
+
+await step('módulos: apagar y prender Agenda', async () => {
+    await visit('/settings/modules', 'settings/Modules');
+
+    const wasOn = await page.$eval('#module-agenda', (element) => element.getAttribute('aria-checked') === 'true');
+
+    await setModule('agenda', !wasOn);
+    await setModule('agenda', wasOn);
+});
+
+await step('apariencia: elegir cada tema', async () => {
+    await visit('/settings/appearance', 'settings/Appearance');
+
+    const original = await page.$eval('input[name="theme"]:checked', (element) => element.value);
+    const values = await page.$$eval('input[name="theme"]', (inputs) => inputs.filter((input) => !input.disabled).map((input) => input.value));
+
+    const expectations = {
+        light: (cls) => !cls.includes('dark') && !cls.includes('theme-brand'),
+        dark: (cls) => cls.includes('dark'),
+        system: (cls) => !cls.includes('theme-brand'),
+        brand: (cls) => cls.includes('theme-brand'),
+    };
+
+    for (const value of [...values, original]) {
+        await page.$eval(`input[name="theme"][value="${value}"]`, (element) => element.closest('label').click());
+        await page.waitForNetworkIdle({ idleTime: 500 });
+
+        const classes = await page.evaluate(() => [...document.documentElement.classList]);
+
+        if (!expectations[value](classes)) {
+            throw new Error(`El tema "${value}" no se aplicó (clases de <html>: ${classes.join(' ') || 'ninguna'})`);
+        }
+    }
 });
 
 await step('cerrar sesión', async () => {

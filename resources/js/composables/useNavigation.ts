@@ -1,7 +1,7 @@
 import { usePermissions } from '@/composables/usePermissions';
 import type { NavGroup, NavItem } from '@/types';
 import { trans } from 'laravel-vue-i18n';
-import { Activity, LayoutGrid, ShieldCheck, Users } from 'lucide-vue-next';
+import { Activity, Blocks, Building2, LayoutGrid, Settings, ShieldCheck, Users } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 /**
@@ -11,6 +11,12 @@ import { computed } from 'vue';
  */
 export function useNavigation() {
     const { can } = usePermissions();
+
+    // Items of Configuración. Taller, Equipos and Agenda are added here when those modules exist.
+    const settingsChildren = (): NavItem[] => [
+        { title: trans('ui.nav.business'), href: route('business.edit', undefined, false), icon: Building2, permission: 'settings.business' },
+        { title: trans('ui.nav.modules'), href: route('modules.index', undefined, false), icon: Blocks, permission: 'settings.modules' },
+    ];
 
     const groups = computed<NavGroup[]>(() => {
         const allowed = (permission: NavItem['permission']) => !permission || [permission].flat().every((name) => can(name));
@@ -29,6 +35,14 @@ export function useNavigation() {
                 items: visible([
                     { title: trans('ui.nav.users'), href: route('users.index', undefined, false), icon: Users, permission: 'users.view' },
                     { title: trans('ui.nav.roles'), href: route('roles.index', undefined, false), icon: ShieldCheck, permission: 'roles.view' },
+                    {
+                        title: trans('ui.nav.settings'),
+                        // The entry points to the first screen the user may open.
+                        href: settingsChildren().find((child) => allowed(child.permission))?.href ?? '',
+                        icon: Settings,
+                        anyPermission: settingsChildren().flatMap((child) => child.permission ?? []) as string[],
+                        children: settingsChildren(),
+                    },
                     { title: trans('ui.nav.activity'), href: route('activity.index', undefined, false), icon: Activity, permission: 'activity.view' },
                 ]),
             },

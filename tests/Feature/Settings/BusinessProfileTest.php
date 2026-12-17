@@ -12,8 +12,6 @@ use Spatie\Activitylog\Models\Activity;
 
 beforeEach(function () {
     seedPermissions();
-    // The screen (resources/js/pages/settings/Business.vue) is built by frontend-ux.
-    config(['inertia.testing.ensure_pages_exist' => false]);
     $this->admin = userWithPermissions([PermissionName::SettingsBusiness]);
 });
 

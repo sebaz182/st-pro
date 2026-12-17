@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
 
-// Neutral symbol (a wrench on a rounded square). Size it by height (e.g. `h-8 w-auto`).
-// The business logo, editable from the system, replaces it later (docs/proyecto.md section 4).
+// Business logo when there is one; otherwise the neutral symbol (a wrench on a rounded square).
+// Size it by height (e.g. `h-8 w-auto`). The logo is uploaded in Configuración > Negocio.
 defineOptions({
     inheritAttrs: false,
 });
@@ -11,7 +11,8 @@ const page = usePage();
 </script>
 
 <template>
-    <svg viewBox="0 0 32 32" role="img" :aria-label="page.props.name" v-bind="$attrs">
+    <img v-if="page.props.brand?.logo_url" :src="page.props.brand.logo_url" :alt="page.props.name" v-bind="$attrs" />
+    <svg v-else viewBox="0 0 32 32" role="img" :aria-label="page.props.name" v-bind="$attrs">
         <rect width="32" height="32" rx="7" class="fill-primary" />
         <path
             transform="translate(4 4)"

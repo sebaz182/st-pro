@@ -8,7 +8,6 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     seedPermissions();
-    config(['inertia.testing.ensure_pages_exist' => false]);
 });
 
 function fullBusiness(array $overrides = []): BusinessProfile
@@ -98,10 +97,11 @@ describe('app.blade.php', function () {
             ->toContain('<html lang="es" class="">');
     });
 
-    test('sin color de marca el bloque queda vacío y no hay favicon propio', function () {
+    test('sin color de marca el bloque queda vacío y sin logo el favicon es el ícono neutro', function () {
         $html = $this->get(route('login'))->getContent();
 
-        expect($html)->toContain('<style id="brand-theme"></style>')->not->toContain('rel="icon"');
+        expect($html)->toContain('<style id="brand-theme"></style>')
+            ->toContain('<link rel="icon" href="'.asset('favicon.svg').'">');
     });
 
     test('con el tema de la empresa activo imprime .theme-brand y la clase del tema sin parpadeo', function () {

@@ -75,8 +75,6 @@ dataset('security endpoints', [
 beforeEach(function () {
     seedPermissions();
     Storage::fake('local');
-    // Screens built by frontend-ux (resources/js/pages/settings).
-    config(['inertia.testing.ensure_pages_exist' => false]);
 });
 
 test('un invitado es redirigido al login', function (PermissionName $permission, Closure $send) {

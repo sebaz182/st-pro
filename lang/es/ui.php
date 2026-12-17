@@ -23,6 +23,9 @@ return [
         'roles' => 'Roles',
         'activity' => 'Actividad',
         'settings' => 'Configuración',
+        'business' => 'Negocio',
+        'modules' => 'Módulos',
+        'theme' => 'Tema',
         'logout' => 'Cerrar sesión',
         'menu' => 'Menú de navegación',
         'open_menu' => 'Abrir el menú',
@@ -179,7 +182,7 @@ return [
         'appearance' => [
             'head' => 'Apariencia',
             'title' => 'Apariencia',
-            'description' => 'Elegí cómo se ve el sistema en este dispositivo',
+            'description' => 'Elegí cómo querés ver el sistema. Se guarda en tu usuario y te sigue en cualquier equipo',
         ],
     ],
 

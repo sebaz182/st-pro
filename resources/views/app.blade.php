@@ -11,9 +11,8 @@
 
         <title inertia>{{ $business->name }}</title>
 
-        @if ($favicon)
-            <link rel="icon" href="{{ $favicon }}">
-        @endif
+        {{-- Without a logo, the neutral icon (otherwise browsers ask for a missing /favicon.ico). --}}
+        <link rel="icon" href="{{ $favicon ?? asset('favicon.svg') }}">
 
         {{-- Brand colors and company theme: CSS variables computed on the server (only numeric values are printed). --}}
         <style id="brand-theme">{!! \App\Support\BrandTheme::css() !!}</style>

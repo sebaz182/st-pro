@@ -7,10 +7,6 @@ use App\Support\BrandTheme;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 
-beforeEach(function () {
-    config(['inertia.testing.ensure_pages_exist' => false]);
-});
-
 function companyTheme(bool $enabled = true): BusinessProfile
 {
     return BusinessProfile::factory()->create([

@@ -17,6 +17,8 @@ return [
 
     'nav' => [
         'platform' => 'Plataforma',
+        'operation' => 'Operación',
+        'clients' => 'Clientes',
         'administration' => 'Administración',
         'dashboard' => 'Inicio',
         'users' => 'Usuarios',

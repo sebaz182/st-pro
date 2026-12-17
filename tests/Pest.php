@@ -25,10 +25,6 @@ pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->in('Feature');
 
-// TEMPORARY: the clients/* Vue pages are built by frontend-ux after the
-// backend. Remove this line once resources/js/pages/clients exists.
-pest()->beforeEach(fn () => config(['inertia.testing.ensure_pages_exist' => false]))->in('Feature/Clients');
-
 /*
 |--------------------------------------------------------------------------
 | Helpers

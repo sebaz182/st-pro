@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-vue-next';
 
+export * from './clients';
 export * from './pagination';
 export * from './security';
 

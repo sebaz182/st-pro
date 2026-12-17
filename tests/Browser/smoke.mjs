@@ -10,7 +10,8 @@
  * response >= 400 of a page or Inertia request, failed request, or a
  * translation key shown as text (for example "users.index.title").
  *
- * It reads, except in three steps that change a setting and put it back as it
+ * It reads, except in the Clientes steps (they create clients with a unique
+ * timestamp suffix and deactivate them at the end) and in three steps that change a setting and put it back as it
  * was: the business name (Configuración > Negocio), the Agenda module (off and
  * on again) and the theme of the user (each theme, then the original one).
  * The login and logout leave their entries in the "auth" activity log.
@@ -146,7 +147,7 @@ async function assertNoRawKeys() {
     const raw = await page.evaluate(() => {
         const text = document.body.innerText;
         const matches = text.match(
-            /\b(?:ui|users|roles|activity|permissions|auth|invitations|passwords|validation|settings|business|modules)\.[a-z_]+(?:\.[a-z_]+)*\b/g,
+            /\b(?:ui|clients|users|roles|activity|permissions|auth|invitations|passwords|validation|settings|business|modules)\.[a-z_]+(?:\.[a-z_]+)*\b/g,
         );
 
         return matches ?? [];
@@ -202,10 +203,10 @@ if (!steps.at(-1)?.ok) {
     process.exit(1);
 }
 
-await step('menú lateral: Inicio y Administración', async () => {
+await step('menú lateral: Inicio, Clientes y Administración', async () => {
     const items = await page.$$eval('nav a', (links) => links.map((link) => link.getAttribute('href')));
 
-    for (const href of ['/dashboard', '/users', '/roles', '/activity']) {
+    for (const href of ['/dashboard', '/clients', '/users', '/roles', '/activity']) {
         if (!items.some((item) => item?.endsWith(href))) {
             throw new Error(`Falta el ítem ${href} en el menú`);
         }
@@ -377,6 +378,119 @@ await step('apariencia: elegir cada tema', async () => {
             );
         }
     }
+});
+
+// ---------------------------------------------------------------------------
+// Clientes. Everything created here carries a unique suffix and is removed
+// ("dado de baja") in the last Clientes step, even when an earlier one failed.
+// ---------------------------------------------------------------------------
+const stamp = String(Date.now());
+const tail = stamp.slice(-7);
+const clientName = `QA Cliente ${stamp}`;
+const clientMobile = `11 5${tail.slice(0, 3)}-${tail.slice(3)}`;
+// The same number in another format (international, with the 9 of mobiles).
+const clientMobileOther = `+54 9 11 5${tail}`;
+const quickName = `QA Rápido ${stamp}`;
+const quickMobile = `11 6${tail.slice(0, 3)}-${tail.slice(3)}`;
+
+/** Waits until the visible text of the page includes the given text. */
+async function waitForText(text, selector = 'body') {
+    await page.waitForFunction((sel, expected) => document.querySelector(sel)?.innerText.includes(expected), {}, selector, text);
+}
+
+async function clickButton(text, scope = 'body') {
+    const [button] = await page.$$(`xpath/.//${scope === 'body' ? 'body' : `*[@role="${scope}"]`}//button[contains(normalize-space(.), "${text}")]`);
+
+    if (!button) {
+        throw new Error(`No aparece el botón "${text}"`);
+    }
+
+    await button.click();
+}
+
+async function fillClientForm(name, mobile) {
+    await page.type('#name', name);
+    await page.type('#mobile_phone', mobile);
+    await page.click('form button[type="submit"]');
+}
+
+await step('clientes: crear un cliente y ver su ficha', async () => {
+    await visit('/clients', 'clients/Index');
+    await visit('/clients/create', 'clients/Create');
+    await fillClientForm(clientName, clientMobile);
+    await waitForComponent('clients/Show');
+    await assertNoRawKeys();
+
+    if (!(await page.$eval('h1', (element) => element.innerText)).includes(clientName)) {
+        throw new Error('La ficha no muestra el nombre del cliente');
+    }
+
+    await waitForText('Todavía no hay equipos registrados');
+});
+
+await step('clientes: buscar por celular en otro formato', async () => {
+    await visit(`/clients?q=${encodeURIComponent(clientMobileOther)}`, 'clients/Index');
+
+    if (!(await page.evaluate(() => document.body.innerText)).includes(clientName)) {
+        throw new Error('La búsqueda por celular en otro formato no encontró al cliente');
+    }
+
+    const href = await page.$$eval('a[href*="/clients/"]', (links) => links.map((link) => link.getAttribute('href')).find((value) => /\/clients\/\d+$/.test(value ?? '')) ?? null);
+
+    await visit(href.replace(/^https?:\/\/[^/]+/, ''), 'clients/Show');
+});
+
+await step('clientes: aviso de duplicado y cancelar', async () => {
+    await visit('/clients/create', 'clients/Create');
+    await fillClientForm(`${clientName} duplicado`, clientMobile);
+    await page.waitForSelector('[role="alertdialog"]');
+
+    const text = await page.$eval('[role="alertdialog"]', (element) => element.innerText);
+
+    if (!text.includes(clientName) || !text.includes('Cargar igual')) {
+        throw new Error('El aviso de duplicado no lista al cliente existente ni ofrece "Cargar igual"');
+    }
+
+    await clickButton('Revisar', 'alertdialog');
+    await page.waitForFunction(() => document.querySelector('[role="alertdialog"]') === null);
+
+    if (!page.url().endsWith('/clients/create')) {
+        throw new Error(`Al revisar se salió del formulario: ${page.url()}`);
+    }
+});
+
+await step('clientes: alta rápida', async () => {
+    await visit('/clients', 'clients/Index');
+    await clickButton('Alta rápida');
+    await page.waitForSelector('[role="dialog"]');
+    await page.type('#quick-name', quickName);
+    await page.type('#quick-mobile', quickMobile);
+    await clickButton('Crear cliente', 'dialog');
+    await waitForComponent('clients/Show');
+
+    if (!(await page.$eval('h1', (element) => element.innerText)).includes(quickName)) {
+        throw new Error('El alta rápida no llevó a la ficha del cliente nuevo');
+    }
+});
+
+await step('clientes: dar de baja los creados por la prueba', async () => {
+    for (let attempt = 0; attempt < 5; attempt++) {
+        await visit(`/clients?q=${encodeURIComponent(stamp)}`, 'clients/Index');
+
+        const href = await page.$$eval('a[href*="/clients/"]', (links) => links.map((link) => link.getAttribute('href')).find((value) => /\/clients\/\d+$/.test(value ?? '')) ?? null);
+
+        if (href === null) {
+            return;
+        }
+
+        await visit(href.replace(/^https?:\/\/[^/]+/, ''), 'clients/Show');
+        await clickButton('Dar de baja');
+        await page.waitForSelector('[role="alertdialog"]');
+        await clickButton('Dar de baja', 'alertdialog');
+        await waitForComponent('clients/Index');
+    }
+
+    throw new Error('Quedaron clientes de la prueba sin dar de baja');
 });
 
 await step('cerrar sesión', async () => {

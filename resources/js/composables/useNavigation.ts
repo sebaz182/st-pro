@@ -1,7 +1,7 @@
 import { usePermissions } from '@/composables/usePermissions';
 import type { NavGroup, NavItem } from '@/types';
 import { trans } from 'laravel-vue-i18n';
-import { Activity, Blocks, Building2, LayoutGrid, Settings, ShieldCheck, Users } from 'lucide-vue-next';
+import { Activity, Blocks, Building2, LayoutGrid, Settings, ShieldCheck, Users, UsersRound } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 /**
@@ -29,6 +29,13 @@ export function useNavigation() {
             {
                 label: trans('ui.nav.platform'),
                 items: visible([{ title: trans('ui.nav.dashboard'), href: route('dashboard', undefined, false), icon: LayoutGrid }]),
+            },
+            {
+                // Main operation: Órdenes de trabajo, Agenda, etc. are added here when those modules exist.
+                label: trans('ui.nav.operation'),
+                items: visible([
+                    { title: trans('ui.nav.clients'), href: route('clients.index', undefined, false), icon: UsersRound, permission: 'clients.view' },
+                ]),
             },
             {
                 label: trans('ui.nav.administration'),

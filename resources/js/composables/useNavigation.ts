@@ -56,6 +56,7 @@ export function useNavigation() {
                     { title: trans('ui.nav.users'), href: route('users.index', undefined, false), icon: Users, permission: 'users.view' },
                     { title: trans('ui.nav.roles'), href: route('roles.index', undefined, false), icon: ShieldCheck, permission: 'roles.view' },
                     {
+                        key: 'settings',
                         title: trans('ui.nav.settings'),
                         // The entry points to the first screen the user may open.
                         href: settingsChildren().find((child) => allowed(child.permission))?.href ?? '',

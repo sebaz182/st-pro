@@ -216,6 +216,34 @@ await step('menú lateral: Inicio, Clientes y Administración', async () => {
     await waitForComponent('users/Index');
 });
 
+await step('menú: Configuración se despliega y se pliega', async () => {
+    await visit('/dashboard', 'Dashboard');
+    await page.evaluate(() => window.localStorage.removeItem('st-pro.nav.settings'));
+    await visit('/dashboard', 'Dashboard');
+
+    const toggle = '[data-nav-group="settings"]';
+    const expanded = () => page.$eval(toggle, (element) => element.getAttribute('aria-expanded'));
+    const childVisible = () => page.evaluate(() => [...document.querySelectorAll('nav a')].some((link) => link.getAttribute('href')?.endsWith('/settings/business') && link.offsetParent !== null));
+
+    if ((await expanded()) !== 'false' || (await childVisible())) {
+        throw new Error('Configuración debería empezar plegado en el inicio');
+    }
+
+    await page.click(toggle);
+    await page.waitForFunction((selector) => document.querySelector(selector)?.getAttribute('aria-expanded') === 'true', {}, toggle);
+
+    if (!(await childVisible())) {
+        throw new Error('Al desplegar Configuración no se ven sus ítems (Negocio)');
+    }
+
+    await page.click(toggle);
+    await page.waitForFunction((selector) => document.querySelector(selector)?.getAttribute('aria-expanded') === 'false', {}, toggle);
+
+    if (await childVisible()) {
+        throw new Error('Al plegar Configuración siguen visibles sus ítems');
+    }
+});
+
 await step('usuarios: listado, búsqueda y formulario nuevo', async () => {
     await visit('/users', 'users/Index');
     await visit(`/users?search=${encodeURIComponent(USER)}`, 'users/Index');

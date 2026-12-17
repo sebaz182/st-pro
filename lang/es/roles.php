@@ -21,6 +21,7 @@ return [
         'activity' => 'Registro de actividad',
         'settings' => 'Configuración',
         'clients' => 'Clientes',
+        'work_orders' => 'Órdenes de trabajo',
     ],
 
     // Names the default roles are created with (App\Enums\DefaultRole).

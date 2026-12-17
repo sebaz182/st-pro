@@ -26,7 +26,7 @@ test('muestra el formulario con los datos del rol', function () {
                 'users_count' => 1,
                 'permissions' => ['activity.view', 'users.view'],
             ])
-            ->has('permissions', 5)
+            ->has('permissions', 6)
             ->where('can.delete', false));
 });
 

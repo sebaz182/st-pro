@@ -79,6 +79,17 @@ class DeviceType extends Model
         return $this->hasMany(CommonFault::class);
     }
 
+    /**
+     * Used by a device (also a deleted one), a model or a fault: it is
+     * deactivated, never deleted.
+     */
+    public function isInUse(): bool
+    {
+        return $this->devices()->withTrashed()->exists()
+            || $this->models()->exists()
+            || $this->commonFaults()->exists();
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()

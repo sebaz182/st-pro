@@ -51,7 +51,7 @@ test('muestra los roles con sus permisos, usuarios y acciones posibles', functio
             ->where('roles.data.2.can', ['update' => true, 'delete' => true])
             ->where('filters.search', '')
             ->where('can.create', true)
-            ->has('permissions', 5)
+            ->has('permissions', 6)
             ->where('permissions.0.group', 'users')
             ->where('permissions.0.label', 'Usuarios')
             ->where('permissions.0.permissions.0', ['name' => 'users.view', 'label' => 'Ver usuarios', 'grantable' => true]));

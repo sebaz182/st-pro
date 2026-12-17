@@ -16,7 +16,7 @@ class DeviceTypeFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->unique()->randomElement(['Parlante', 'Cámara', 'Router', 'Drone', 'Smartwatch', 'Proyector', 'Auriculares', 'Scanner', 'Notebook gamer', 'Microondas']).' '.fake()->unique()->numerify('###'),
+            'name' => fake()->randomElement(['Parlante', 'Cámara', 'Router', 'Drone', 'Smartwatch', 'Proyector', 'Auriculares', 'Scanner', 'Notebook gamer', 'Microondas']).' '.fake()->unique()->numerify('###'),
             'accessory_options' => ['Cargador', 'Cable', 'Funda'],
             'intake_checklist' => [
                 ['key' => 'enciende', 'label' => 'Enciende'],

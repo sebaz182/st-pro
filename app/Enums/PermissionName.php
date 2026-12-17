@@ -38,6 +38,11 @@ enum PermissionName: string
     case ClientsDelete = 'clients.delete';
     case ClientsHistory = 'clients.history';
 
+    // Core of the work orders; the rest of work_orders.* arrives in Step 4.
+    case WorkOrdersView = 'work_orders.view';
+    case WorkOrdersCreate = 'work_orders.create';
+    case WorkOrdersUpdate = 'work_orders.update';
+
     /**
      * Default roles that receive the permission. The administrator is always
      * included: PermissionSeeder grants it every permission anyway.
@@ -53,7 +58,8 @@ enum PermissionName: string
             self::ActivityView,
             self::SettingsBusiness, self::SettingsWorkshop, self::SettingsAgenda, self::SettingsModules,
             self::ClientsDelete, self::ClientsHistory => [DefaultRole::Admin],
-            self::ClientsView, self::ClientsCreate, self::ClientsUpdate => [DefaultRole::Admin, DefaultRole::Reception],
+            self::ClientsView, self::ClientsCreate, self::ClientsUpdate, self::WorkOrdersCreate => [DefaultRole::Admin, DefaultRole::Reception],
+            self::WorkOrdersView, self::WorkOrdersUpdate => [DefaultRole::Admin, DefaultRole::Reception, DefaultRole::Technician],
         };
     }
 

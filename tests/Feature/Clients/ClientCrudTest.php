@@ -66,10 +66,10 @@ test('la ficha manda los datos, los links de contacto y las pestañas pendientes
             ->where('client.name', 'Ana')
             ->where('whatsapp_url', 'https://wa.me/5491123456789')
             ->where('tel_url', 'tel:+5491123456789')
-            ->where('tabs.equipment.status', 'pending')
+            ->where('tabs.equipment.status', 'ready')
             ->where('tabs.work_orders.items', [])
             ->where('history_url', route('clients.history', $client))
-            ->where('can', ['update' => true, 'delete' => true, 'history' => true])
+            ->where('can', ['update' => true, 'delete' => true, 'history' => true, 'create_device' => true])
             ->missing('client.name_normalized')
             ->missing('client.mobile_e164')
             ->etc());
@@ -103,7 +103,7 @@ test('sin permisos de historial ni de edición la ficha no ofrece esos links', f
     $this->actingAs($user)->get(route('clients.show', $client))
         ->assertInertia(fn (Assert $page) => $page
             ->where('history_url', null)
-            ->where('can', ['update' => false, 'delete' => false, 'history' => false])
+            ->where('can', ['update' => false, 'delete' => false, 'history' => false, 'create_device' => false])
             ->etc());
 });
 

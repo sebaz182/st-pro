@@ -14,6 +14,8 @@ use App\Http\Requests\Clients\QuickStoreClientRequest;
 use App\Http\Requests\Clients\StoreClientRequest;
 use App\Http\Requests\Clients\UpdateClientRequest;
 use App\Models\Client;
+use App\Models\Device;
+use App\Models\User;
 use App\Support\Modules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -134,7 +136,7 @@ class ClientController extends Controller
             'whatsapp_url' => $client->mobile_e164 ? 'https://wa.me/'.preg_replace('/\D/', '', $client->mobile_e164) : null,
             'tel_url' => $this->telUrl($client),
             'tabs' => [
-                'equipment' => $pending,
+                'equipment' => $this->equipmentTab($client, $actor),
                 'work_orders' => $pending,
                 'appointments' => Modules::enabled(Module::Agenda) ? $pending : null,
             ],
@@ -144,8 +146,39 @@ class ClientController extends Controller
                 'update' => $actor->can('update', Client::class),
                 'delete' => $actor->can('delete', Client::class),
                 'history' => $actor->can('history', Client::class),
+                'create_device' => $actor->can('create', Device::class),
             ],
         ]);
+    }
+
+    /**
+     * Devices of the client. The link to each one only for who may see devices.
+     *
+     * @return array<string, mixed>
+     */
+    private function equipmentTab(Client $client, User $actor): array
+    {
+        $canView = $actor->can('viewAny', Device::class);
+
+        return [
+            'status' => 'ready',
+            'items' => $client->devices()
+                ->with(['type:id,name,requires_imei', 'brand:id,name', 'deviceModel:id,name'])
+                ->latest('id')
+                ->limit(100)
+                ->get()
+                ->map(fn (Device $device) => [
+                    'id' => $device->id,
+                    'name' => $device->name,
+                    'type' => $device->type?->name,
+                    'variant' => $device->variant,
+                    'serial_label' => __($device->type?->requires_imei ? 'devices.attributes.imei' : 'devices.attributes.serial_number'),
+                    'serial_number' => $device->serial_number,
+                    'url' => $canView ? route('devices.show', $device) : null,
+                ])
+                ->all(),
+            'create_url' => $actor->can('create', Device::class) ? route('clients.devices.create', $client) : null,
+        ];
     }
 
     public function edit(Client $client): Response

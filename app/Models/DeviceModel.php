@@ -74,6 +74,14 @@ class DeviceModel extends Model
         return $this->hasMany(Device::class);
     }
 
+    /**
+     * Used by a device (also a deleted one): it is deactivated, never deleted.
+     */
+    public function isInUse(): bool
+    {
+        return $this->devices()->withTrashed()->exists();
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()

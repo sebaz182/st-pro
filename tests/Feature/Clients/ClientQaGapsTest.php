@@ -93,7 +93,7 @@ test('la migración de permisos es idempotente y busca los roles por key', funct
 
     expect(DB::table('permissions')->where('name', 'like', 'clients.%')->count())->toBe(5);
     $reception = Role::findByKey(DefaultRole::Reception);
-    $rows = DB::table('role_has_permissions')->where('role_id', $reception->id)->count();
+    $rows = DB::table('role_has_permissions')->join('permissions', 'permissions.id', '=', 'permission_id')->where('role_id', $reception->id)->where('permissions.name', 'like', 'clients.%')->count();
     expect($rows)->toBe(3);
 
     // A renamed default role is still found by its key.

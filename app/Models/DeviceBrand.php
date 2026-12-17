@@ -67,6 +67,14 @@ class DeviceBrand extends Model
         return $this->hasMany(Device::class);
     }
 
+    /**
+     * Used by a device (also a deleted one) or a model: it is deactivated, never deleted.
+     */
+    public function isInUse(): bool
+    {
+        return $this->devices()->withTrashed()->exists() || $this->models()->exists();
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()

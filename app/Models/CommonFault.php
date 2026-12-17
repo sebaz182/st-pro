@@ -72,6 +72,15 @@ class CommonFault extends Model
         return $this->belongsTo(DeviceType::class, 'device_type_id');
     }
 
+    /**
+     * Faults are not referenced from anywhere yet (the work order copies the
+     * text), so they can always be deleted. Step 4 may change this.
+     */
+    public function isInUse(): bool
+    {
+        return false;
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()

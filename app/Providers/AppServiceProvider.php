@@ -17,6 +17,8 @@ use App\Models\User;
 use App\Policies\ActivityPolicy;
 use App\Policies\BusinessProfilePolicy;
 use App\Policies\ClientPolicy;
+use App\Policies\DeviceCatalogPolicy;
+use App\Policies\DevicePolicy;
 use App\Policies\ModulePolicy;
 use App\Support\AppSettings;
 use App\Support\DestructiveCommandGuard;
@@ -148,5 +150,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(BusinessProfile::class, BusinessProfilePolicy::class);
         Gate::policy(Client::class, ClientPolicy::class);
         Gate::policy(Module::class, ModulePolicy::class);
+        Gate::policy(Device::class, DevicePolicy::class);
+        foreach ([DeviceType::class, DeviceBrand::class, DeviceModel::class, CommonFault::class] as $catalogModel) {
+            Gate::policy($catalogModel, DeviceCatalogPolicy::class);
+        }
     }
 }

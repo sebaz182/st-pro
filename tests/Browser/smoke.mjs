@@ -145,7 +145,9 @@ async function waitForComponent(component) {
 async function assertNoRawKeys() {
     const raw = await page.evaluate(() => {
         const text = document.body.innerText;
-        const matches = text.match(/\b(?:ui|users|roles|activity|permissions|auth|invitations|passwords|validation|settings|business|modules)\.[a-z_]+(?:\.[a-z_]+)*\b/g);
+        const matches = text.match(
+            /\b(?:ui|users|roles|activity|permissions|auth|invitations|passwords|validation|settings|business|modules)\.[a-z_]+(?:\.[a-z_]+)*\b/g,
+        );
 
         return matches ?? [];
     });

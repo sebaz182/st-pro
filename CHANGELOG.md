@@ -2,6 +2,12 @@
 
 Todos los cambios importantes de ST Pro. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/). La versión vive en el archivo `VERSION` (única fuente; `config/app.php` la lee).
 
+## [0.4.1] - 2026-12-17
+
+### Cambiado
+
+- El buscador de Equipos también busca por nombre del cliente, sin importar acentos ni mayúsculas.
+
 ## [0.4.0] - 2026-12-17
 
 Equipos y catálogo (paso 3).

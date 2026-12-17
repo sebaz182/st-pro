@@ -89,7 +89,7 @@ Seguridad, Configuración del negocio con marca, Clientes, Equipos con catálogo
 - Importación de clientes (ver pregunta 6).
 - Campana de notificaciones internas (ver pregunta 10).
 - Exportar a Excel o PDF (en v1 solo CSV de informes).
-- Botón de sugerencias y reporte de errores: previsto, sección 18.1. Se decide si entra en el Paso 10 o después de la v1.
+- Panel central del proveedor para sugerencias y errores (etapa 2 de 18.1). La etapa 1, por mail, sí entra en v1 (Paso 10).
 
 ---
 
@@ -102,7 +102,7 @@ ST Pro es **modular**: hay un núcleo que siempre está y módulos que el Admini
 | Núcleo | (siempre) | v1 | Seguridad, Configuración, Clientes, Equipos, Órdenes de trabajo, Presupuestos, Cobros, Entrega, Garantía, Avisos por mail, Link público, Comprobantes, Inicio e Informes |
 | **Agenda** | `agenda` | v1, prendido por defecto | Turnos que carga el personal, horario de atención, días no laborables, recordatorios y "Recibir equipo" (sección 12) |
 | **Stock de repuestos** | `stock` | Próxima etapa | Catálogo de repuestos, existencias, movimientos, proveedores y consumo desde la OT (1.7) |
-| Sugerencias y errores | `feedback` | Previsto (18.1) | Botón para mandar sugerencias y reportar errores al desarrollador |
+| Sugerencias y errores | `feedback` | v1, Paso 10 (etapa 1 por mail); panel central después | Botón para mandar sugerencias y reportar errores al desarrollador |
 | WhatsApp | `whatsapp` | Futuro | Envío de avisos por la API de WhatsApp |
 | Reserva online | `online_booking` | Futuro, requiere Agenda | El cliente saca turno solo |
 
@@ -764,7 +764,9 @@ El administrador ve en Inicio el **checklist de puesta en marcha** con links a c
 
 No se trae el botón de sugerencias de SAC tal cual (allá las sugerencias quedan en la propia base) ni `demo:purge`. En ST Pro las sugerencias tienen que llegarle al desarrollador desde todas las instalaciones: ver 18.1.
 
-### 18.1 Sugerencias y reporte de errores (previsto)
+### 18.1 Sugerencias y reporte de errores
+
+**Decisión del usuario:** la etapa 1 (por mail) entra en el **Paso 10**; la etapa 2 (panel central) queda para después de la v1.
 
 Un botón para que cualquier usuario de cualquier instalación mande una sugerencia o reporte un error, y **le llegue al desarrollador** (el proveedor de ST Pro), no al administrador del comercio.
 
@@ -810,9 +812,9 @@ Cada paso cierra con la definición de terminado: tests de feature con casos 403
 | 7 | Avisos (bandeja y mail, `wa.me`), link público con decisión de presupuesto, comando `workshop:daily` | backend → frontend-ux → seguridad → qa | 1,5 |
 | 8 | Agenda de turnos y "Recibir equipo" | base-de-datos → backend → frontend-ux → qa | 2 |
 | 9 | Inicio con checklist e informes mínimos | backend → frontend-ux → qa | 1 |
-| 10 | Instalador `stpro:install`, `new-instance.sh` (con preparación del servidor), `deploy.sh` y `deploy-all.sh`, respaldos, salud y alertas, `docs/instalacion.md` | backend → seguridad → qa | 1,5 |
+| 10 | Instalador `stpro:install`, `new-instance.sh` (con preparación del servidor), `deploy.sh` y `deploy-all.sh`, respaldos, salud y alertas, sugerencias y reporte de errores por mail (18.1, etapa 1), `docs/instalacion.md` | backend → seguridad → qa | 2 |
 | 11 | Revisión de seguridad integral, prueba de navegador del circuito completo (turno → garantía) e instalación de prueba desde cero | seguridad → qa | 1 |
-| | **Total estimado** | | **≈ 19,5** |
+| | **Total estimado** | | **≈ 20** |
 
 Antes de cada paso de módulo, el `arquitecto` puede detallar el diseño en `docs/modulos/<modulo>.md` partiendo de este documento. Para ahorrar, en Clientes y Equipos alcanza con este documento.
 

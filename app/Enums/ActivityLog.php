@@ -14,6 +14,7 @@ enum ActivityLog: string
     case Auth = 'auth';
     case Settings = 'settings';
     case Clients = 'clients';
+    case Workshop = 'workshop';
 
     public function label(): string
     {

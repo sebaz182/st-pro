@@ -7,6 +7,11 @@ use App\Enums\ActivityLog;
 use App\Http\Controllers\Controller;
 use App\Models\BusinessProfile;
 use App\Models\Client;
+use App\Models\CommonFault;
+use App\Models\Device;
+use App\Models\DeviceBrand;
+use App\Models\DeviceModel;
+use App\Models\DeviceType;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
@@ -39,6 +44,11 @@ class ActivityController extends Controller
         'business_profile' => BusinessProfile::class,
         'setting' => Setting::class,
         'client' => Client::class,
+        'device_type' => DeviceType::class,
+        'device_brand' => DeviceBrand::class,
+        'device_model' => DeviceModel::class,
+        'device' => Device::class,
+        'common_fault' => CommonFault::class,
     ];
 
     /**

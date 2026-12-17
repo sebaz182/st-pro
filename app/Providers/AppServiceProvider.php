@@ -6,6 +6,11 @@ use App\Enums\Module;
 use App\Enums\PermissionName;
 use App\Models\BusinessProfile;
 use App\Models\Client;
+use App\Models\CommonFault;
+use App\Models\Device;
+use App\Models\DeviceBrand;
+use App\Models\DeviceModel;
+use App\Models\DeviceType;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
@@ -14,6 +19,7 @@ use App\Policies\BusinessProfilePolicy;
 use App\Policies\ClientPolicy;
 use App\Policies\ModulePolicy;
 use App\Support\AppSettings;
+use App\Support\DestructiveCommandGuard;
 use App\Support\Mail\MailSafety;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\Access\Authorizable;
@@ -47,6 +53,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // No migrate:fresh / rollback / db:wipe on the development database or in production.
+        DestructiveCommandGuard::apply();
+
         // Polymorphic columns (activity_log subject/causer, spatie's
         // model_has_roles / model_has_permissions) store these aliases instead
         // of class names, so renaming a class never orphans history. Enforced:
@@ -59,6 +68,11 @@ class AppServiceProvider extends ServiceProvider
             'business_profile' => BusinessProfile::class,
             'setting' => Setting::class,
             'client' => Client::class,
+            'device_type' => DeviceType::class,
+            'device_brand' => DeviceBrand::class,
+            'device_model' => DeviceModel::class,
+            'device' => Device::class,
+            'common_fault' => CommonFault::class,
         ]);
 
         // Minimum 8 characters; in production also mixed case, numbers and

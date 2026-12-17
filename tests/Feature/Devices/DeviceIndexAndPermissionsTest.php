@@ -67,6 +67,30 @@ test('busca por marca o modelo, filtra por tipo y pagina', function () {
     expect([$byBrand->id, $byModel->id])->toHaveCount(2);
 });
 
+test('busca por nombre del cliente sin importar acentos ni mayúsculas', function (string $term) {
+    $client = Client::factory()->create(['name' => 'José Pérez']);
+    $hit = Device::factory()->create(['client_id' => $client->id]);
+    Device::factory()->create(['client_id' => Client::factory()->create(['name' => 'Ana Gómez'])->id]);
+
+    $this->actingAs($this->admin)->get(route('devices.index', ['q' => $term]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('devices.data', 1)
+            ->where('devices.data.0.id', $hit->id)
+            ->where('devices.data.0.client', 'José Pérez'));
+})->with(['perez', 'JOSÉ', 'jose perez']);
+
+test('el técnico también busca por nombre del cliente', function () {
+    $technician = User::factory()->create();
+    app(DefaultRolesSeeder::class)->run();
+    $technician->assignRole(Role::findByKey(DefaultRole::Technician));
+    $hit = Device::factory()->create(['client_id' => Client::factory()->create(['name' => 'Marta Ibáñez'])->id]);
+    Device::factory()->create();
+
+    $this->actingAs($technician)->get(route('devices.index', ['q' => 'ibanez']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('devices.data', 1)->where('devices.data.0.id', $hit->id));
+});
+
 test('el listado trae solo los campos necesarios y no devuelve los dados de baja', function () {
     $device = Device::factory()->withModel()->create(['notes' => 'nota privada']);
     Device::factory()->create()->delete();

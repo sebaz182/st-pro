@@ -38,7 +38,7 @@ return [
         'title' => 'Equipos',
         'description' => 'Todos los equipos que pasaron por el taller.',
         'search' => 'Buscar',
-        'search_placeholder' => 'Serie, IMEI, marca o modelo',
+        'search_placeholder' => 'Cliente, serie, IMEI, marca o modelo',
         'type_filter' => 'Tipo de equipo',
         'all_types' => 'Todos los tipos',
         'empty' => 'Todavía no hay equipos cargados.',

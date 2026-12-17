@@ -97,7 +97,8 @@ class Device extends Model
 
             if ($name !== '') {
                 $q->orWhereHas('brand', fn (Builder $b) => $b->where('name_normalized', 'like', $like($name)))
-                    ->orWhereHas('deviceModel', fn (Builder $m) => $m->where('name_normalized', 'like', $like($name)));
+                    ->orWhereHas('deviceModel', fn (Builder $m) => $m->where('name_normalized', 'like', $like($name)))
+                    ->orWhereHas('client', fn (Builder $c) => $c->withTrashed()->where('name_normalized', 'like', $like($name)));
             }
         });
     }

@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Providers;
+
+use App\Models\Role;
+use App\Models\User;
+use App\Policies\ActivityPolicy;
+use App\Support\Mail\MailSafety;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Request;
+use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Permission\Models\Permission;
+
+class AppServiceProvider extends ServiceProvider
+{
+    /**
+     * Register any application services.
+     */
+    public function register(): void
+    {
+        //
+    }
+
+    /**
+     * Bootstrap any application services.
+     */
+    public function boot(): void
+    {
+        // Polymorphic columns (activity_log subject/causer, spatie's
+        // model_has_roles / model_has_permissions) store these aliases instead
+        // of class names, so renaming a class never orphans history. Enforced:
+        // a model without an alias throws instead of silently storing its
+        // class, so every new model that is logged or gets roles goes here.
+        Relation::enforceMorphMap([
+            'user' => User::class,
+            'role' => Role::class,
+            'permission' => Permission::class,
+        ]);
+
+        // Minimum 8 characters; in production also mixed case, numbers and
+        // not present in known data leaks.
+        Password::defaults(function () {
+            $rule = Password::min(8);
+
+            return $this->app->isProduction()
+                ? $rule->mixedCase()->numbers()->uncompromised()
+                : $rule;
+        });
+
+        // Forms that check the current password of a signed-in user (change
+        // password, confirm password): 6 attempts per minute, counted per user
+        // and per form, so a stolen session cannot brute force the password.
+        RateLimiter::for('password', fn (Request $request) => Limit::perMinute(6)->by(
+            ($request->user()?->getAuthIdentifier() ?? $request->ip()).'|'.$request->path(),
+        ));
+
+        // Guest forms (forgot password, reset password, accept invitation):
+        // 6 per minute per IP, with one counter per form.
+        foreach (['forgot-password', 'reset-password', 'accept-invitation'] as $name) {
+            RateLimiter::for($name, fn (Request $request) => Limit::perMinute(6)->by(
+                $name.'|'.$request->ip(),
+            ));
+        }
+
+        // Administrator actions on a user (resend invitation, send reset
+        // link): 6 per minute per actor AND target user, with one counter per
+        // action. The throttle runs before route model binding, so the
+        // parameter can still be the raw id.
+        foreach (['user-invitation', 'user-password-reset'] as $name) {
+            RateLimiter::for($name, function (Request $request) use ($name) {
+                $target = $request->route('user');
+                $targetId = $target instanceof Model ? $target->getKey() : (string) $target;
+
+                return Limit::perMinute(6)->by(
+                    $name.'|'.($request->user()?->getAuthIdentifier() ?? $request->ip()).'|'.$targetId,
+                );
+            });
+        }
+
+        // Outside production no mail reaches a real address: everything goes
+        // to mail.dev_catch_all and an SMTP mailer must be local (Mailpit).
+        if (! $this->app->isProduction()) {
+            MailSafety::redirectOutsideProduction();
+            Event::listen(MessageSending::class, [MailSafety::class, 'guard']);
+        }
+
+        Gate::policy(Activity::class, ActivityPolicy::class);
+    }
+}

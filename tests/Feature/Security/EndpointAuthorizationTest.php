@@ -1,0 +1,107 @@
+<?php
+
+/*
+ * Authorization matrix of every endpoint of the security module
+ * (docs/modulos/seguridad.md, section 5). Each row is the permission the
+ * endpoint requires and a closure that sends the request; targets are
+ * created inside the closure so each case is independent.
+ *
+ * The happy path of each endpoint is in the test file of its topic.
+ */
+
+use App\Enums\PermissionName;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Testing\TestResponse;
+use Spatie\Activitylog\Models\Activity;
+use Tests\TestCase;
+
+dataset('security endpoints', [
+    'users.index' => [PermissionName::UsersView, fn (TestCase $t): TestResponse => $t->get(route('users.index'))],
+    'users.create' => [PermissionName::UsersCreate, fn (TestCase $t): TestResponse => $t->get(route('users.create'))],
+    'users.store' => [PermissionName::UsersCreate, fn (TestCase $t): TestResponse => $t->post(route('users.store'), [
+        'name' => 'Nuevo', 'email' => 'nuevo@example.com',
+    ])],
+    'users.store con roles' => [PermissionName::RolesAssign, fn (TestCase $t): TestResponse => $t->post(route('users.store'), [
+        'name' => 'Nuevo', 'email' => 'nuevo@example.com', 'roles' => [],
+    ])],
+    'users.edit' => [PermissionName::UsersUpdate, fn (TestCase $t): TestResponse => $t->get(route('users.edit', User::factory()->create()))],
+    'users.update' => [PermissionName::UsersUpdate, function (TestCase $t): TestResponse {
+        $user = User::factory()->create();
+
+        return $t->put(route('users.update', $user), ['name' => 'Otro', 'email' => $user->email]);
+    }],
+    'users.update con roles' => [PermissionName::RolesAssign, function (TestCase $t): TestResponse {
+        $user = User::factory()->create();
+
+        return $t->put(route('users.update', $user), ['name' => 'Otro', 'email' => $user->email, 'roles' => []]);
+    }],
+    'users.deactivate' => [PermissionName::UsersDeactivate, fn (TestCase $t): TestResponse => $t->post(route('users.deactivate', User::factory()->create()))],
+    'users.activate' => [PermissionName::UsersDeactivate, fn (TestCase $t): TestResponse => $t->post(route('users.activate', User::factory()->inactive()->create()))],
+    'users.invitation.resend' => [PermissionName::UsersCreate, fn (TestCase $t): TestResponse => $t->post(route('users.invitation.resend', User::factory()->pending()->create()))],
+    'users.password-reset.send' => [PermissionName::UsersUpdate, fn (TestCase $t): TestResponse => $t->post(route('users.password-reset.send', User::factory()->create()))],
+    'users.destroy' => [PermissionName::UsersDelete, fn (TestCase $t): TestResponse => $t->delete(route('users.destroy', User::factory()->pending()->create()))],
+    'roles.index' => [PermissionName::RolesView, fn (TestCase $t): TestResponse => $t->get(route('roles.index'))],
+    'roles.create' => [PermissionName::RolesCreate, fn (TestCase $t): TestResponse => $t->get(route('roles.create'))],
+    'roles.store' => [PermissionName::RolesCreate, fn (TestCase $t): TestResponse => $t->post(route('roles.store'), [
+        'name' => 'Soporte', 'permissions' => [],
+    ])],
+    'roles.edit' => [PermissionName::RolesUpdate, fn (TestCase $t): TestResponse => $t->get(route('roles.edit', roleWithPermissions([])))],
+    'roles.update' => [PermissionName::RolesUpdate, fn (TestCase $t): TestResponse => $t->put(route('roles.update', roleWithPermissions([])), [
+        'name' => 'Renombrado', 'permissions' => [],
+    ])],
+    'roles.destroy' => [PermissionName::RolesDelete, fn (TestCase $t): TestResponse => $t->delete(route('roles.destroy', roleWithPermissions([])))],
+    'activity.index' => [PermissionName::ActivityView, fn (TestCase $t): TestResponse => $t->get(route('activity.index'))],
+]);
+
+beforeEach(function () {
+    seedPermissions();
+});
+
+test('un invitado es redirigido al login', function (PermissionName $permission, Closure $send) {
+    $send($this)->assertRedirect(route('login'));
+
+    $this->assertGuest();
+})->with('security endpoints');
+
+test('un usuario sin permisos recibe 403', function (PermissionName $permission, Closure $send) {
+    $this->actingAs(User::factory()->create());
+
+    $send($this)->assertForbidden();
+})->with('security endpoints');
+
+test('un usuario con todos los permisos salvo el requerido recibe 403', function (PermissionName $permission, Closure $send) {
+    $this->actingAs(userWithAllPermissionsExcept($permission));
+
+    $send($this)->assertForbidden();
+})->with('security endpoints');
+
+test('un usuario desactivado con la sesión abierta es expulsado de cualquier endpoint', function (PermissionName $permission, Closure $send) {
+    $admin = User::factory()->admin()->create();
+    $admin->forceFill(['deactivated_at' => now()])->save();
+    $this->actingAs($admin);
+
+    $send($this)->assertRedirect(route('login'));
+
+    $this->assertGuest();
+})->with('security endpoints');
+
+test('una respuesta 403 no modifica nada', function () {
+    $this->actingAs(userWithAllPermissionsExcept(PermissionName::UsersCreate, PermissionName::RolesCreate, PermissionName::UsersDelete, PermissionName::RolesDelete));
+    $pending = User::factory()->pending()->create();
+    $role = roleWithPermissions([]);
+    $activities = Activity::query()->count();
+    $roles = Role::query()->count();
+
+    $this->post(route('users.store'), ['name' => 'Nuevo', 'email' => 'nuevo@example.com'])->assertForbidden();
+    $this->post(route('roles.store'), ['name' => 'Soporte', 'permissions' => []])->assertForbidden();
+    $this->delete(route('users.destroy', $pending))->assertForbidden();
+    $this->delete(route('roles.destroy', $role))->assertForbidden();
+
+    $this->assertDatabaseMissing('users', ['email' => 'nuevo@example.com']);
+    $this->assertDatabaseMissing('roles', ['name' => 'Soporte']);
+    $this->assertModelExists($pending);
+    $this->assertModelExists($role);
+    expect(Activity::query()->count())->toBe($activities)
+        ->and(Role::query()->count())->toBe($roles);
+});

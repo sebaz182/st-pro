@@ -6,10 +6,10 @@ Sistema chico y configurable para **servicios técnicos** de reparación de equi
 
 - **2026-12-17:** el usuario **aprobó** `docs/proyecto.md`, con las recomendaciones de la sección 20 salvo tres que resolvió distinto: IVA configurable (#2), ticket térmico con QR en v1 (#7) y un servidor por cliente (#13). El documento es la fuente de verdad para implementar.
 - Repo privado propio `st-pro` en GitHub (cuenta `sebaz182`).
-- **En curso:** Paso 0 del plan (sección 19), arranque del repo con Seguridad.
-- Notas del arquitecto para el Paso 0:
-  - En SAC, Seguridad no está aislada. `PermissionName`, `HandleInertiaRequests`, `ActivityController` y `EndpointAuthorizationTest` hacen referencia a otros módulos. La sección 3.2 explica cómo extraerla limpia.
-  - Las versiones de las dependencias se fijan exactas, tomadas del `composer.lock` de SAC.
+- **Paso 0 terminado** (2026-12-17): esqueleto con las versiones exactas de SAC y Seguridad extraída y depurada. 429 tests, Pint, lint, `vue-tsc`, build y smoke de navegador en verde. `main` protegida (sin force push ni borrado, sin PR obligatorio).
+- **Próximo:** Paso 1, Configuración del negocio con temas (sección 4 y 4.2.1).
+- **Pendiente de decisión del usuario:** `composer audit` marca 53 avisos en 11 paquetes heredados de las versiones de SAC.
+- **Smoke de navegador:** `BROWSER_EMAIL=qa@local.test BROWSER_PASSWORD=<de .env> npm run test:browser`. Lo corre el agente principal, porque los agentes no leen `.env`.
 
 ## Decisiones del usuario (no reabrir)
 

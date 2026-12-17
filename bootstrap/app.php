@@ -1,0 +1,49 @@
+<?php
+
+use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\TrustProxies;
+use App\Support\AppUrl;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Http\Middleware\TrustProxies as FrameworkTrustProxies;
+use Illuminate\Support\Env;
+
+// .env values are read into $_ENV/$_SERVER only, never putenv(): the process
+// environment is shared between threads in a thread-safe PHP (Apache mod_php on
+// Windows), and concurrent requests could read a half-loaded environment
+// (intermittent 400 "invalid host" / fallback to the default database).
+Env::disablePutenv();
+
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        web: __DIR__.'/../routes/web.php',
+        commands: __DIR__.'/../routes/console.php',
+        health: '/up',
+    )
+    ->withMiddleware(function (Middleware $middleware) {
+        // Reject requests whose Host header is not the host of APP_URL (no
+        // subdomains). Laravel's TrustHosts skips the check in the "local"
+        // environment and when running the tests, so it only acts in
+        // production (and any other non-local environment).
+        $middleware->trustHosts(at: fn () => AppUrl::trustedHostPatterns(), subdomains: false);
+
+        // Only the proxies of TRUSTED_PROXIES are trusted (empty = none).
+        $middleware->replace(FrameworkTrustProxies::class, TrustProxies::class);
+
+        $middleware->web(append: [
+            HandleInertiaRequests::class,
+            // After Inertia's middleware so its redirect gets the 303 conversion;
+            // shared props are lazy, so they reflect the logout.
+            EnsureUserIsActive::class,
+            AddLinkHeadersForPreloadedAssets::class,
+        ]);
+    })
+    ->withExceptions(function (Exceptions $exceptions) {
+        // Never flash passwords to the session ("old input") when a
+        // validation fails. Inertia forms keep their own state, so nothing
+        // reads them back.
+        $exceptions->dontFlash(['current_password', 'password', 'password_confirmation']);
+    })->create();

@@ -50,6 +50,32 @@ return [
             'deleted' => 'Cliente eliminado',
             'restored' => 'Cliente restaurado',
         ],
+        'device_type' => [
+            'created' => 'Tipo de equipo creado',
+            'updated' => 'Tipo de equipo modificado',
+            'deleted' => 'Tipo de equipo eliminado',
+        ],
+        'device_brand' => [
+            'created' => 'Marca creada',
+            'updated' => 'Marca modificada',
+            'deleted' => 'Marca eliminada',
+        ],
+        'device_model' => [
+            'created' => 'Modelo creado',
+            'updated' => 'Modelo modificado',
+            'deleted' => 'Modelo eliminado',
+        ],
+        'device' => [
+            'created' => 'Equipo creado',
+            'updated' => 'Equipo modificado',
+            'deleted' => 'Equipo eliminado',
+            'restored' => 'Equipo restaurado',
+        ],
+        'common_fault' => [
+            'created' => 'Falla frecuente creada',
+            'updated' => 'Falla frecuente modificada',
+            'deleted' => 'Falla frecuente eliminada',
+        ],
     ],
 
     // Log names (activity_log.log_name).
@@ -58,6 +84,7 @@ return [
         'auth' => 'Autenticación',
         'settings' => 'Configuración',
         'clients' => 'Clientes',
+        'workshop' => 'Taller',
     ],
 
     'subjects' => [
@@ -66,6 +93,11 @@ return [
         'business_profile' => 'Datos del negocio',
         'setting' => 'Parámetro',
         'client' => 'Cliente',
+        'device_type' => 'Tipo de equipo',
+        'device_brand' => 'Marca',
+        'device_model' => 'Modelo',
+        'device' => 'Equipo',
+        'common_fault' => 'Falla frecuente',
     ],
 
     'fields' => [
@@ -84,6 +116,17 @@ return [
         'address' => 'Dirección',
         'city' => 'Ciudad',
         'notes' => 'Notas internas',
+        'accessory_options' => 'Accesorios',
+        'intake_checklist' => 'Checklist de ingreso',
+        'requires_imei' => 'Pide IMEI',
+        'sort_order' => 'Orden',
+        'is_active' => 'Activo',
+        'client_id' => 'Cliente',
+        'device_type_id' => 'Tipo de equipo',
+        'device_brand_id' => 'Marca',
+        'device_model_id' => 'Modelo',
+        'variant' => 'Variante',
+        'serial_number' => 'Número de serie o IMEI',
     ],
 
     'context' => [

@@ -38,4 +38,8 @@ return [
     'clients.delete' => 'Dar de baja clientes',
     'clients.history' => 'Ver el historial de cambios de un cliente',
 
+    'work_orders.view' => 'Ver el listado y la ficha de las órdenes de trabajo y de los equipos',
+    'work_orders.create' => 'Cargar equipos nuevos e ingresar órdenes de trabajo',
+    'work_orders.update' => 'Editar los datos de los equipos y de las órdenes de trabajo',
+
 ];

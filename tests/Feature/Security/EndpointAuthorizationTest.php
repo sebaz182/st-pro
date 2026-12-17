@@ -13,6 +13,11 @@ use App\Enums\DefaultRole;
 use App\Enums\PermissionName;
 use App\Models\BusinessProfile;
 use App\Models\Client;
+use App\Models\CommonFault;
+use App\Models\Device;
+use App\Models\DeviceBrand;
+use App\Models\DeviceModel;
+use App\Models\DeviceType;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
@@ -21,6 +26,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
+
+require_once __DIR__.'/../Devices/Support.php';
 
 dataset('security endpoints', [
     'users.index' => [PermissionName::UsersView, fn (TestCase $t): TestResponse => $t->get(route('users.index'))],
@@ -80,6 +87,36 @@ dataset('security endpoints', [
     'clients.update' => [PermissionName::ClientsUpdate, fn (TestCase $t): TestResponse => $t->put(route('clients.update', Client::factory()->create()), ['name' => 'Otro', 'email' => 'otro@example.com'])],
     'clients.destroy' => [PermissionName::ClientsDelete, fn (TestCase $t): TestResponse => $t->delete(route('clients.destroy', Client::factory()->create()))],
     'clients.history' => [PermissionName::ClientsHistory, fn (TestCase $t): TestResponse => $t->get(route('clients.history', Client::factory()->create()))],
+    'devices.index' => [PermissionName::WorkOrdersView, fn (TestCase $t): TestResponse => $t->get(route('devices.index'))],
+    'devices.show' => [PermissionName::WorkOrdersView, fn (TestCase $t): TestResponse => $t->get(route('devices.show', Device::factory()->create()))],
+    'clients.devices.create' => [PermissionName::WorkOrdersCreate, fn (TestCase $t): TestResponse => $t->get(route('clients.devices.create', Client::factory()->create()))],
+    'clients.devices.store' => [PermissionName::WorkOrdersCreate, fn (TestCase $t): TestResponse => $t->post(route('clients.devices.store', Client::factory()->create()), devicePayload())],
+    'devices.edit' => [PermissionName::WorkOrdersUpdate, fn (TestCase $t): TestResponse => $t->get(route('devices.edit', Device::factory()->create()))],
+    'devices.update' => [PermissionName::WorkOrdersUpdate, fn (TestCase $t): TestResponse => $t->put(route('devices.update', Device::factory()->create()), devicePayload())],
+    'catalog.types.index' => [PermissionName::SettingsWorkshop, fn (TestCase $t): TestResponse => $t->get(route('catalog.types.index'))],
+    'catalog.types.store' => [PermissionName::SettingsWorkshop, fn (TestCase $t): TestResponse => $t->post(route('catalog.types.store'), ['name' => 'Nuevo tipo'])],
+    'catalog.types.update' => [PermissionName::SettingsWorkshop, fn (TestCase $t): TestResponse => $t->put(route('catalog.types.update', DeviceType::factory()->create()), ['name' => 'Otro tipo'])],
+    'catalog.types.toggle' => [PermissionName::SettingsWorkshop, fn (TestCase $t): TestResponse => $t->patch(route('catalog.types.toggle', DeviceType::factory()->create()), ['is_active' => false])],
+    'catalog.types.destroy' => [PermissionName::SettingsWorkshop, fn (TestCase $t): TestResponse => $t->delete(route('catalog.types.destroy', DeviceType::factory()->create()))],
+    'catalog.brands.index' => [PermissionName::SettingsWorkshop, fn (TestCase $t): TestResponse => $t->get(route('catalog.brands.index'))],
+    'catalog.brands.store' => [PermissionName::SettingsWorkshop, fn (TestCase $t): TestResponse => $t->post(route('catalog.brands.store'), ['name' => 'Marca nueva'])],
+    'catalog.brands.update' => [PermissionName::SettingsWorkshop, fn (TestCase $t): TestResponse => $t->put(route('catalog.brands.update', DeviceBrand::factory()->create()), ['name' => 'Otra marca'])],
+    'catalog.brands.toggle' => [PermissionName::SettingsWorkshop, fn (TestCase $t): TestResponse => $t->patch(route('catalog.brands.toggle', DeviceBrand::factory()->create()), ['is_active' => false])],
+    'catalog.brands.destroy' => [PermissionName::SettingsWorkshop, fn (TestCase $t): TestResponse => $t->delete(route('catalog.brands.destroy', DeviceBrand::factory()->create()))],
+    'catalog.models.index' => [PermissionName::SettingsWorkshop, fn (TestCase $t): TestResponse => $t->get(route('catalog.models.index'))],
+    'catalog.models.store' => [PermissionName::SettingsWorkshop, fn (TestCase $t): TestResponse => $t->post(route('catalog.models.store'), ['device_brand_id' => DeviceBrand::factory()->create()->id, 'device_type_id' => DeviceType::factory()->create()->id, 'name' => 'Modelo'])],
+    'catalog.models.update' => [PermissionName::SettingsWorkshop, function (TestCase $t): TestResponse {
+        $model = DeviceModel::factory()->create();
+
+        return $t->put(route('catalog.models.update', $model), ['device_brand_id' => $model->device_brand_id, 'device_type_id' => $model->device_type_id, 'name' => 'Otro']);
+    }],
+    'catalog.models.toggle' => [PermissionName::SettingsWorkshop, fn (TestCase $t): TestResponse => $t->patch(route('catalog.models.toggle', DeviceModel::factory()->create()), ['is_active' => false])],
+    'catalog.models.destroy' => [PermissionName::SettingsWorkshop, fn (TestCase $t): TestResponse => $t->delete(route('catalog.models.destroy', DeviceModel::factory()->create()))],
+    'catalog.faults.index' => [PermissionName::SettingsWorkshop, fn (TestCase $t): TestResponse => $t->get(route('catalog.faults.index'))],
+    'catalog.faults.store' => [PermissionName::SettingsWorkshop, fn (TestCase $t): TestResponse => $t->post(route('catalog.faults.store'), ['name' => 'No enciende'])],
+    'catalog.faults.update' => [PermissionName::SettingsWorkshop, fn (TestCase $t): TestResponse => $t->put(route('catalog.faults.update', CommonFault::factory()->create()), ['name' => 'Otra falla'])],
+    'catalog.faults.toggle' => [PermissionName::SettingsWorkshop, fn (TestCase $t): TestResponse => $t->patch(route('catalog.faults.toggle', CommonFault::factory()->create()), ['is_active' => false])],
+    'catalog.faults.destroy' => [PermissionName::SettingsWorkshop, fn (TestCase $t): TestResponse => $t->delete(route('catalog.faults.destroy', CommonFault::factory()->create()))],
 ]);
 
 beforeEach(function () {
@@ -184,4 +221,32 @@ test('las preferencias propias de apariencia piden sesión pero no permisos', fu
 test('el logo del negocio es público y el resto de /settings/business no', function () {
     $this->get(route('brand.logo', ['file' => str_repeat('a', 40).'.png']))->assertNotFound();
     $this->get('/settings/business')->assertRedirect(route('login'));
+});
+
+test('las opciones del catálogo y el alta al vuelo piden alguno de sus permisos: sin sesión 401 y sin ninguno 403', function () {
+    $this->getJson(route('catalog.options'))->assertUnauthorized();
+    $this->postJson(route('catalog.brands.quick'), ['name' => 'Marca'])->assertUnauthorized();
+    $this->postJson(route('catalog.models.quick'), ['name' => 'Modelo'])->assertUnauthorized();
+    $this->get(route('catalog.options'))->assertRedirect(route('login'));
+
+    $this->actingAs(userWithAllPermissionsExcept(PermissionName::WorkOrdersCreate, PermissionName::WorkOrdersUpdate, PermissionName::SettingsWorkshop));
+    $this->getJson(route('catalog.options'))->assertForbidden();
+
+    $this->actingAs(userWithAllPermissionsExcept(PermissionName::WorkOrdersCreate, PermissionName::SettingsWorkshop));
+    $this->postJson(route('catalog.brands.quick'), ['name' => 'Marca'])->assertForbidden();
+    $this->postJson(route('catalog.models.quick'), [
+        'name' => 'Modelo', 'device_brand_id' => DeviceBrand::factory()->create()->id, 'device_type_id' => DeviceType::factory()->create()->id,
+    ])->assertForbidden();
+});
+
+test('un 403 del catálogo no crea, modifica ni borra nada', function () {
+    $type = DeviceType::factory()->create(['name' => 'Intacto']);
+    $this->actingAs(userWithAllPermissionsExcept(PermissionName::SettingsWorkshop));
+    $types = DeviceType::query()->count();
+
+    $this->post(route('catalog.types.store'), ['name' => 'Nuevo'])->assertForbidden();
+    $this->put(route('catalog.types.update', $type), ['name' => 'Cambiado'])->assertForbidden();
+    $this->delete(route('catalog.types.destroy', $type))->assertForbidden();
+
+    expect(DeviceType::query()->count())->toBe($types)->and($type->fresh()->name)->toBe('Intacto');
 });

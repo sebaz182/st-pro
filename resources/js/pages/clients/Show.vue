@@ -7,10 +7,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatDateTime } from '@/composables/useFormat';
 import AppLayout from '@/layouts/AppLayout.vue';
-import type { BreadcrumbItem, ClientDetail, ClientTab } from '@/types';
+import type { BreadcrumbItem, ClientDetail, ClientDeviceItem, ClientTab } from '@/types';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { History, MessageCircle, Pencil, Phone, Trash2 } from 'lucide-vue-next';
+import { History, MessageCircle, Pencil, Phone, Plus, Trash2 } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 const props = defineProps<{
@@ -18,7 +18,7 @@ const props = defineProps<{
     whatsapp_url: string | null;
     tel_url: string | null;
     tabs: {
-        equipment: ClientTab;
+        equipment: { status: 'ready'; items: ClientDeviceItem[]; create_url: string | null };
         work_orders: ClientTab;
         appointments: ClientTab | null;
     };
@@ -28,6 +28,7 @@ const props = defineProps<{
         update: boolean;
         delete: boolean;
         history: boolean;
+        create_device: boolean;
     };
 }>();
 
@@ -37,8 +38,13 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 const tabList = computed(() => {
-    const list = [
-        { key: 'equipment', label: trans('clients.tabs.equipment'), empty: trans('clients.tabs.equipment_empty'), tab: props.tabs.equipment },
+    const list: { key: string; label: string; empty: string; tab: { items: unknown[] } }[] = [
+        {
+            key: 'equipment',
+            label: trans('clients.tabs.equipment'),
+            empty: trans('clients.tabs.equipment_empty'),
+            tab: props.tabs.equipment,
+        },
         { key: 'work_orders', label: trans('clients.tabs.work_orders'), empty: trans('clients.tabs.work_orders_empty'), tab: props.tabs.work_orders },
     ];
 
@@ -219,8 +225,41 @@ function destroy(): void {
                 <TabsContent v-for="item in tabList" :key="item.key" :value="item.key">
                     <Card>
                         <CardContent class="p-0">
-                            <ul v-if="item.tab.items.length > 0" class="divide-y" />
-                            <p v-else class="px-4 py-12 text-center text-muted-foreground">{{ item.empty }}</p>
+                            <template v-if="item.key === 'equipment'">
+                                <div v-if="can.create_device && tabs.equipment.create_url" class="flex justify-end border-b p-3">
+                                    <Button size="sm" as-child>
+                                        <Link :href="tabs.equipment.create_url">
+                                            <Plus aria-hidden="true" />
+                                            {{ $t('clients.tabs.add_device') }}
+                                        </Link>
+                                    </Button>
+                                </div>
+                                <ul v-if="tabs.equipment.items.length > 0" class="divide-y">
+                                    <li v-for="device in tabs.equipment.items" :key="device.id" class="flex flex-col gap-1 p-4">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <Link
+                                                v-if="device.url"
+                                                :href="device.url"
+                                                class="font-medium underline-offset-4 hover:underline focus-visible:underline"
+                                            >
+                                                {{ device.name }}
+                                            </Link>
+                                            <span v-else class="font-medium">{{ device.name }}</span>
+                                            <Badge v-if="device.type" variant="outline">{{ device.type }}</Badge>
+                                        </div>
+                                        <p v-if="device.variant" class="text-sm text-muted-foreground">{{ device.variant }}</p>
+                                        <p v-if="device.serial_number" class="text-sm">
+                                            <span class="text-muted-foreground">{{ device.serial_label }}:</span>
+                                            <span class="font-mono"> {{ device.serial_number }}</span>
+                                        </p>
+                                    </li>
+                                </ul>
+                                <p v-else class="px-4 py-12 text-center text-muted-foreground">{{ item.empty }}</p>
+                            </template>
+                            <template v-else>
+                                <ul v-if="item.tab.items.length > 0" class="divide-y" />
+                                <p v-else class="px-4 py-12 text-center text-muted-foreground">{{ item.empty }}</p>
+                            </template>
                         </CardContent>
                     </Card>
                 </TabsContent>

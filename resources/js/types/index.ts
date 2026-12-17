@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-vue-next';
 
 export * from './business';
 export * from './clients';
+export * from './devices';
 export * from './pagination';
 export * from './security';
 
@@ -68,6 +69,10 @@ export interface NavItem {
     href: string;
     icon?: LucideIcon;
     isActive?: boolean;
+    /** URL prefix that marks the item as current when its own URL is only the first of several screens. */
+    match?: string;
+    /** Stable key to remember whether a sub-menu is open (the title when missing). */
+    key?: string;
     /** Permission(s) required to show the item; all of them when it is a list (UI convenience only). */
     permission?: string | string[];
     /** At least one of these permissions is also required (UI convenience only). */

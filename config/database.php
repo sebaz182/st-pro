@@ -20,6 +20,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Protected Databases
+    |--------------------------------------------------------------------------
+    |
+    | Databases where migrate:fresh, refresh, reset, rollback and db:wipe are
+    | blocked (App\Support\DestructiveCommandGuard). In production they are
+    | always blocked. Locally it lists the development database.
+    |
+    */
+
+    'protected_databases' => array_values(array_filter(array_map('trim', explode(',', (string) env('DB_PROTECTED_DATABASES', ''))))),
+
+    /*
+    |--------------------------------------------------------------------------
     | Database Connections
     |--------------------------------------------------------------------------
     |

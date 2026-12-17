@@ -10,7 +10,7 @@
  * response >= 400 of a page or Inertia request, failed request, or a
  * translation key shown as text (for example "users.index.title").
  *
- * It reads, except in the Clientes steps (they create clients with a unique
+ * It reads, except in the Clientes and Equipos steps (they create clients, a phone, a brand and a type with a unique
  * timestamp suffix and deactivate them at the end) and in three steps that change a setting and put it back as it
  * was: the business name (Configuración > Negocio), the Agenda module (off and
  * on again) and the theme of the user (each theme, then the original one).
@@ -147,7 +147,7 @@ async function assertNoRawKeys() {
     const raw = await page.evaluate(() => {
         const text = document.body.innerText;
         const matches = text.match(
-            /\b(?:ui|clients|users|roles|activity|permissions|auth|invitations|passwords|validation|settings|business|modules)\.[a-z_]+(?:\.[a-z_]+)*\b/g,
+            /\b(?:ui|clients|devices|catalog|users|roles|activity|permissions|auth|invitations|passwords|validation|settings|business|modules)\.[a-z_]+(?:\.[a-z_]+)*\b/g,
         );
 
         return matches ?? [];
@@ -214,6 +214,34 @@ await step('menú lateral: Inicio, Clientes y Administración', async () => {
 
     await clickLink('/users');
     await waitForComponent('users/Index');
+});
+
+await step('menú: Configuración se despliega y se pliega', async () => {
+    await visit('/dashboard', 'Dashboard');
+    await page.evaluate(() => window.localStorage.removeItem('st-pro.nav.settings'));
+    await visit('/dashboard', 'Dashboard');
+
+    const toggle = '[data-nav-group="settings"]';
+    const expanded = () => page.$eval(toggle, (element) => element.getAttribute('aria-expanded'));
+    const childVisible = () => page.evaluate(() => [...document.querySelectorAll('nav a')].some((link) => link.getAttribute('href')?.endsWith('/settings/business') && link.offsetParent !== null));
+
+    if ((await expanded()) !== 'false' || (await childVisible())) {
+        throw new Error('Configuración debería empezar plegado en el inicio');
+    }
+
+    await page.click(toggle);
+    await page.waitForFunction((selector) => document.querySelector(selector)?.getAttribute('aria-expanded') === 'true', {}, toggle);
+
+    if (!(await childVisible())) {
+        throw new Error('Al desplegar Configuración no se ven sus ítems (Negocio)');
+    }
+
+    await page.click(toggle);
+    await page.waitForFunction((selector) => document.querySelector(selector)?.getAttribute('aria-expanded') === 'false', {}, toggle);
+
+    if (await childVisible()) {
+        throw new Error('Al plegar Configuración siguen visibles sus ítems');
+    }
 });
 
 await step('usuarios: listado, búsqueda y formulario nuevo', async () => {
@@ -392,10 +420,42 @@ const clientMobile = `11 5${tail.slice(0, 3)}-${tail.slice(3)}`;
 const clientMobileOther = `+54 9 11 5${tail}`;
 const quickName = `QA Rápido ${stamp}`;
 const quickMobile = `11 6${tail.slice(0, 3)}-${tail.slice(3)}`;
+/** Path of the client created by the first Clientes step (the Equipos steps add devices to it). */
+let clientPath = null;
 
 /** Waits until the visible text of the page includes the given text. */
 async function waitForText(text, selector = 'body') {
     await page.waitForFunction((sel, expected) => document.querySelector(sel)?.innerText.includes(expected), {}, selector, text);
+}
+
+/** Waits for a dialog to open and says which one failed. */
+async function waitForDialog(label) {
+    try {
+        await page.waitForSelector('[role="dialog"]', { timeout: 8000 });
+    } catch {
+        const state = await page.evaluate(() => ({
+            url: location.pathname + location.search,
+            pointer: document.body.style.pointerEvents,
+            toasts: [...document.querySelectorAll('[data-sonner-toast]')].map((t) => t.textContent.trim()),
+        }));
+        throw new Error(`No se abrió el diálogo ${label} (${JSON.stringify(state)})`);
+    }
+}
+
+/**
+ * Waits until the dialog is gone and the page takes clicks again: while the
+ * closing animation runs, its dark backdrop still covers the page and the
+ * dialog library leaves pointer-events: none on <body>, so a click right then
+ * lands on the backdrop and is lost.
+ */
+async function waitForDialogClosed() {
+    await page.waitForFunction(
+        () =>
+            document.querySelector('[role="dialog"]') === null &&
+            // The dark backdrop outlives the dialog while it fades out and covers the whole page.
+            document.querySelector('div.fixed.inset-0.z-50') === null &&
+            document.body.style.pointerEvents !== 'none',
+    );
 }
 
 async function clickButton(text, scope = 'body') {
@@ -426,6 +486,7 @@ await step('clientes: crear un cliente y ver su ficha', async () => {
     }
 
     await waitForText('Todavía no hay equipos registrados');
+    clientPath = new URL(page.url()).pathname;
 });
 
 await step('clientes: buscar por celular en otro formato', async () => {
@@ -435,7 +496,10 @@ await step('clientes: buscar por celular en otro formato', async () => {
         throw new Error('La búsqueda por celular en otro formato no encontró al cliente');
     }
 
-    const href = await page.$$eval('a[href*="/clients/"]', (links) => links.map((link) => link.getAttribute('href')).find((value) => /\/clients\/\d+$/.test(value ?? '')) ?? null);
+    const href = await page.$$eval(
+        'a[href*="/clients/"]',
+        (links) => links.map((link) => link.getAttribute('href')).find((value) => /\/clients\/\d+$/.test(value ?? '')) ?? null,
+    );
 
     await visit(href.replace(/^https?:\/\/[^/]+/, ''), 'clients/Show');
 });
@@ -473,11 +537,168 @@ await step('clientes: alta rápida', async () => {
     }
 });
 
+// ---------------------------------------------------------------------------
+// Equipos. The client of the first Clientes step gets a phone with a brand
+// created on the fly. The test type and brand are removed after the clients.
+// ---------------------------------------------------------------------------
+const brandName = `QA Marca ${stamp}`;
+const typeName = `QA Tipo ${stamp}`;
+
+/** A valid IMEI (15 digits, Luhn) that is different on every run. */
+function makeImei(seed) {
+    const body = `35${seed.padStart(12, '0').slice(-12)}`;
+    let sum = 0;
+
+    for (let index = 0; index < 14; index++) {
+        let digit = Number(body[13 - index]);
+
+        if (index % 2 === 0) {
+            digit *= 2;
+            digit = digit > 9 ? digit - 9 : digit;
+        }
+
+        sum += digit;
+    }
+
+    return `${body}${(10 - (sum % 10)) % 10}`;
+}
+
+const imei = makeImei(stamp);
+const imeiSpaced = `${imei.slice(0, 6)} ${imei.slice(6, 12)} ${imei.slice(12)}`;
+
+/** Opens a catalog selector (combobox) of the device form and chooses an option by its text. */
+async function pickOption(id, text) {
+    await page.click(`#${id}`);
+    await page.waitForSelector('[role="listbox"]');
+    const [option] = await page.$$(`xpath/.//*[@role="option"][contains(normalize-space(.), "${text}")]`);
+
+    if (!option) {
+        throw new Error(`No aparece la opción "${text}" en ${id}`);
+    }
+
+    await option.click();
+    await page.waitForFunction(() => document.querySelector('[role="listbox"]') === null);
+}
+
+async function addDevicePhone(withNewBrand) {
+    await visit(clientPath, 'clients/Show');
+    const [add] = await page.$$('xpath/.//a[contains(normalize-space(.), "Agregar equipo")]');
+
+    if (!add) {
+        throw new Error('No aparece "Agregar equipo" en la ficha del cliente');
+    }
+
+    await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }).catch(() => undefined), add.click()]);
+    await waitForComponent('devices/Create');
+    await assertNoRawKeys();
+    await pickOption('device-type', 'Celular');
+
+    if (withNewBrand) {
+        // A brand that does not exist: the list offers to add it.
+        await page.click('#device-brand');
+        await page.waitForSelector('input[role="combobox"]');
+        await page.type('input[role="combobox"]', brandName);
+        const [create] = await page.$$(`xpath/.//*[@role="option"][contains(normalize-space(.), "Agregar «${brandName}»")]`);
+
+        if (!create) {
+            throw new Error('La lista no ofrece "+ Agregar" para una marca nueva');
+        }
+
+        await create.click();
+        await page.waitForFunction((expected) => document.getElementById('device-brand')?.innerText.includes(expected), {}, brandName);
+    } else {
+        await pickOption('device-brand', brandName);
+    }
+
+    await page.type('#device-serial', imei);
+    await page.click('form button[type="submit"]');
+}
+
+await step('equipos: agregar un celular con IMEI y una marca nueva', async () => {
+    await addDevicePhone(true);
+    await waitForComponent('clients/Show');
+    await waitForText(brandName);
+    await assertNoRawKeys();
+    await waitForText(imei);
+});
+
+await step('equipos: ver la ficha y buscar por el IMEI con espacios', async () => {
+    const href = await page.$$eval(
+        'a[href*="/devices/"]',
+        (links) => links.map((link) => link.getAttribute('href')).find((value) => /\/devices\/\d+$/.test(value ?? '')) ?? null,
+    );
+
+    if (href === null) {
+        throw new Error('La pestaña Equipos del cliente no enlaza a la ficha del equipo');
+    }
+
+    await visit(href.replace(/^https?:\/\/[^/]+/, ''), 'devices/Show');
+    const text = await page.evaluate(() => document.body.innerText);
+
+    if (!text.includes(brandName) || !text.includes(imei) || !text.includes(clientName)) {
+        throw new Error('La ficha del equipo no muestra la marca, el IMEI y el cliente');
+    }
+
+    await visit(`/devices?q=${encodeURIComponent(imeiSpaced)}`, 'devices/Index');
+
+    if (!(await page.evaluate(() => document.body.innerText)).includes(brandName)) {
+        throw new Error('La búsqueda por IMEI con espacios no encontró el equipo');
+    }
+});
+
+await step('equipos: aviso al cargar otro equipo con el mismo IMEI', async () => {
+    await addDevicePhone(false);
+    await page.waitForSelector('[data-duplicates-alert]');
+
+    const text = await page.$eval('[data-duplicates-alert]', (element) => element.innerText);
+
+    if (!text.includes('Este cliente ya tiene un equipo con esa serie') || !text.includes('Cargar igual')) {
+        throw new Error(`El aviso de serie repetida no es el esperado: ${text}`);
+    }
+
+    // Not loaded: the person reviews and leaves.
+    await clickButton('Revisar');
+});
+
+await step('configuración de equipos: crear un tipo de prueba y editar su checklist', async () => {
+    await visit('/settings/devices/types', 'settings/catalog/Types');
+    await clickButton('Nuevo tipo');
+    await waitForDialog('al abrir "Nuevo tipo"');
+    await page.type('#type-name', typeName);
+    await clickButton('Agregar ítem', 'dialog');
+    await page.keyboard.type('Enciende');
+    await clickButton('Crear', 'dialog');
+    await waitForDialogClosed();
+    await waitForText(typeName);
+
+    await page.click(`button[aria-label="Editar ${typeName}"]`);
+    await waitForDialog('al abrir "Editar" (primera vez)');
+    await clickButton('Agregar ítem', 'dialog');
+    await page.keyboard.type('Pantalla');
+    // The new item goes first.
+    await page.click('button[aria-label="Subir el ítem 2"]');
+    await clickButton('Guardar', 'dialog');
+    await waitForDialogClosed();
+
+    await page.click(`button[aria-label="Editar ${typeName}"]`);
+    await waitForDialog('al abrir "Editar" (para verificar el orden)');
+    const labels = await page.$$eval('[role="dialog"] ol input', (inputs) => inputs.map((input) => input.value));
+
+    if (labels.join('|') !== 'Pantalla|Enciende') {
+        throw new Error(`La checklist guardada no tiene el orden esperado: ${labels.join('|')}`);
+    }
+
+    await clickButton('Cancelar', 'dialog');
+});
+
 await step('clientes: dar de baja los creados por la prueba', async () => {
     for (let attempt = 0; attempt < 5; attempt++) {
         await visit(`/clients?q=${encodeURIComponent(stamp)}`, 'clients/Index');
 
-        const href = await page.$$eval('a[href*="/clients/"]', (links) => links.map((link) => link.getAttribute('href')).find((value) => /\/clients\/\d+$/.test(value ?? '')) ?? null);
+        const href = await page.$$eval(
+            'a[href*="/clients/"]',
+            (links) => links.map((link) => link.getAttribute('href')).find((value) => /\/clients\/\d+$/.test(value ?? '')) ?? null,
+        );
 
         if (href === null) {
             return;
@@ -491,6 +712,31 @@ await step('clientes: dar de baja los creados por la prueba', async () => {
     }
 
     throw new Error('Quedaron clientes de la prueba sin dar de baja');
+});
+
+/** Deletes (or, when it is in use, deactivates) a catalog item of the test through the list. */
+async function removeCatalogItem(path, component, name) {
+    await visit(`${path}?q=${encodeURIComponent(name)}`, component);
+
+    if ((await page.$(`button[aria-label="Eliminar ${name}"]`)) === null) {
+        return;
+    }
+
+    await page.click(`button[aria-label="Eliminar ${name}"]`);
+    await page.waitForSelector('[role="alertdialog"]');
+    await clickButton('Eliminar', 'alertdialog');
+    await page.waitForFunction(() => document.querySelector('[role="alertdialog"]') === null);
+    await page.waitForNetworkIdle({ idleTime: 500 });
+}
+
+await step('configuración de equipos: borrar el tipo y la marca de prueba', async () => {
+    await removeCatalogItem('/settings/devices/types', 'settings/catalog/Types', typeName);
+    // The brand is used by the device of the test: it is deactivated instead of deleted.
+    await removeCatalogItem('/settings/devices/brands', 'settings/catalog/Brands', brandName);
+
+    await visit('/settings/devices/brands', 'settings/catalog/Brands');
+    await visit('/settings/devices/models', 'settings/catalog/Models');
+    await visit('/settings/devices/faults', 'settings/catalog/Faults');
 });
 
 await step('cerrar sesión', async () => {

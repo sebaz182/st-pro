@@ -19,6 +19,7 @@ return [
         'platform' => 'Plataforma',
         'operation' => 'Operación',
         'clients' => 'Clientes',
+        'devices' => 'Equipos',
         'administration' => 'Administración',
         'dashboard' => 'Inicio',
         'users' => 'Usuarios',

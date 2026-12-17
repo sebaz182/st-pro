@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             PermissionSeeder::class,
             DefaultRolesSeeder::class,
             AdminUserSeeder::class,
+            DeviceCatalogSeeder::class,
         ]);
     }
 }

@@ -50,6 +50,7 @@ return [
         'equipment' => 'Equipos',
         'work_orders' => 'Órdenes de trabajo',
         'appointments' => 'Turnos',
+        'add_device' => 'Agregar equipo',
         'equipment_empty' => 'Todavía no hay equipos registrados.',
         'work_orders_empty' => 'Todavía no hay órdenes de trabajo para este cliente.',
         'appointments_empty' => 'Todavía no hay turnos para este cliente.',

@@ -38,13 +38,12 @@ test('la migración agrega los permisos nuevos a un rol por defecto que ya exist
     $reception = Role::findByKey(DefaultRole::Reception);
     $ids = DB::table('permissions')->whereIn('name', CLIENT_PERMISSIONS)->pluck('id');
     DB::table('role_has_permissions')->where('role_id', $reception->id)->whereIn('permission_id', $ids)->delete();
-    // The administrator customized the role: it also lost an unrelated permission.
-    expect($reception->fresh()->permissions()->count())->toBe(0);
+    expect($reception->fresh()->permissions()->where('name', 'like', 'clients.%')->count())->toBe(0);
 
     (require database_path('migrations/2026_12_19_100001_grant_clients_permissions_to_default_roles.php'))->up();
     app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-    $names = $reception->fresh()->permissions()->pluck('name')->sort()->values()->all();
+    $names = $reception->fresh()->permissions()->where('name', 'like', 'clients.%')->pluck('name')->sort()->values()->all();
     expect($names)->toBe(['clients.create', 'clients.update', 'clients.view']);
 });
 

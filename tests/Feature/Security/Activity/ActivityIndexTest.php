@@ -72,6 +72,11 @@ test('ofrece las opciones de los filtros', function () {
                 ['value' => 'business_profile', 'label' => 'Datos del negocio'],
                 ['value' => 'setting', 'label' => 'Parámetro'],
                 ['value' => 'client', 'label' => 'Cliente'],
+                ['value' => 'device_type', 'label' => 'Tipo de equipo'],
+                ['value' => 'device_brand', 'label' => 'Marca'],
+                ['value' => 'device_model', 'label' => 'Modelo'],
+                ['value' => 'device', 'label' => 'Equipo'],
+                ['value' => 'common_fault', 'label' => 'Falla frecuente'],
             ])
             ->has('events', count(ActivityEvent::cases()))
             ->where('logs', [
@@ -79,6 +84,7 @@ test('ofrece las opciones de los filtros', function () {
                 ['value' => 'auth', 'label' => 'Autenticación'],
                 ['value' => 'settings', 'label' => 'Configuración'],
                 ['value' => 'clients', 'label' => 'Clientes'],
+                ['value' => 'workshop', 'label' => 'Taller'],
             ])
             ->where('filters', ['log' => null, 'causer' => null, 'subject_type' => null, 'event' => null, 'from' => null, 'to' => null]));
 });

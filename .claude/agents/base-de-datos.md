@@ -28,7 +28,7 @@ Sos el especialista en base de datos de ST Pro (Laravel 12, MySQL 8.4). Leé `CL
 
 - **Nunca** `php artisan tinker <archivo>`: solo `php artisan tinker --execute="..."` (con archivo queda colgado).
 - No leer ni modificar `.env` (tiene credenciales). No hacer commit salvo que el pedido lo diga.
-- La base de desarrollo `st_pro` no se borra ni se resetea: prohibido `migrate:fresh`, `refresh`, `reset` y `rollback`; solo migraciones aditivas. Los tests usan `st_pro_test` y corren **sin** `--parallel`.
+- La base de desarrollo `st_pro` no se borra ni se resetea: prohibido `migrate:fresh`, `refresh`, `reset` y `rollback`; solo migraciones aditivas (además, la app los bloquea sobre `st_pro`). Los tests usan `st_pro_test` y corren **sin** `--parallel`. Para probar un `down()` usá `DB_DATABASE=st_pro_test php artisan migrate:rollback ...`: `--env=testing` **no** cambia de base (no hay `.env.testing`).
 - Nada puede llegar a un mail externo: SMTP solo Mailpit (`127.0.0.1:1025`). No configurar credenciales reales de mail ni de WhatsApp.
 - Navegador solo con el usuario local `qa@local.test`; nunca forjar sesiones de cuentas reales.
 - Los servicios (MySQL, Apache en http://st-pro.test, Mailpit, queue worker, scheduler) los levanta el agente principal: no los reinicies.

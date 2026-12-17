@@ -6,6 +6,7 @@
  * always built from APP_URL.
  */
 
+use App\Models\BusinessProfile;
 use App\Models\User;
 use App\Notifications\EmailChangedNotification;
 use App\Notifications\ResetPasswordNotification;
@@ -20,7 +21,9 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     seedPermissions();
-    config(['app.url' => 'https://taller.example.com', 'app.name' => 'Taller Ejemplo']);
+    config(['app.url' => 'https://taller.example.com', 'app.name' => 'ST Pro']);
+    // The mails show the name of the business, not the product's (APP_NAME).
+    BusinessProfile::factory()->create(['name' => 'Taller Ejemplo']);
 });
 
 test('se encolan y se cifran en la cola', function (string $class) {

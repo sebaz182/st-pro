@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureModuleIsEnabled;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\TrustProxies;
@@ -32,6 +33,14 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Only the proxies of TRUSTED_PROXIES are trusted (empty = none).
         $middleware->replace(FrameworkTrustProxies::class, TrustProxies::class);
+
+        // `module:agenda`: 404 while the module is switched off (docs 1.6).
+        $middleware->alias(['module' => EnsureModuleIsEnabled::class]);
+
+        // The "theme" cookie is read by JavaScript (no flash on first paint),
+        // so it is neither encrypted nor httpOnly. It only holds light, dark,
+        // system or brand.
+        $middleware->encryptCookies(except: ['theme']);
 
         $middleware->web(append: [
             HandleInertiaRequests::class,

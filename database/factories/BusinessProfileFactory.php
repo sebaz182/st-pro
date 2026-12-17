@@ -21,7 +21,7 @@ class BusinessProfileFactory extends Factory
             'name' => $name,
             'legal_name' => $name.' S.R.L.',
             'tax_id' => '30'.fake()->numerify('########').fake()->randomDigit(),
-            'tax_condition' => fake()->randomElement(['responsable_inscripto', 'monotributo']),
+            'tax_condition' => fake()->randomElement(['registered', 'monotax']),
             'street' => fake()->streetAddress(),
             'city' => fake()->city(),
             'province' => fake()->randomElement(['buenos_aires', 'cordoba', 'santa_fe', 'mendoza']),

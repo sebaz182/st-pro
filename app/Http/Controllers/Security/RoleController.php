@@ -13,6 +13,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -41,7 +42,7 @@ class RoleController extends Controller
                 'name' => $role->name,
                 'is_system' => $role->is_system,
                 'users_count' => $role->users_count,
-                'permissions' => $role->permissions->pluck('name')->sort()->values(),
+                'permissions' => $this->visiblePermissionNames($role->permissions->pluck('name')),
                 'can' => [
                     'update' => $actor->can('update', $role),
                     'delete' => $actor->can('delete', $role) && $role->users_count === 0,
@@ -86,7 +87,7 @@ class RoleController extends Controller
                 'name' => $role->name,
                 'is_system' => $role->is_system,
                 'users_count' => $role->users_count,
-                'permissions' => $role->permissions()->pluck('name')->sort()->values(),
+                'permissions' => $this->visiblePermissionNames($role->permissions()->pluck('name')),
             ],
             'permissions' => $this->permissionGroups($request->user()),
             'can' => [
@@ -110,6 +111,20 @@ class RoleController extends Controller
     }
 
     /**
+     * Permission names of the role, without the ones of a module that is off
+     * (they are kept in the role, only hidden: docs/proyecto.md 1.6).
+     *
+     * @param  Collection<int, string>  $names
+     * @return Collection<int, string>
+     */
+    private function visiblePermissionNames(Collection $names): Collection
+    {
+        $visible = array_map(fn (PermissionName $permission) => $permission->value, PermissionName::visible());
+
+        return $names->filter(fn (string $name) => in_array($name, $visible, true))->sort()->values();
+    }
+
+    /**
      * Permissions grouped by resource, flagging the permissions the
      * actor may grant (anti-escalation).
      *
@@ -119,7 +134,7 @@ class RoleController extends Controller
     {
         $mine = $actor->permissionNames();
 
-        return collect(PermissionName::cases())
+        return collect(PermissionName::visible())
             ->groupBy(fn (PermissionName $permission) => strtok($permission->value, '.'))
             ->map(fn ($permissions, string $group) => [
                 'group' => $group,

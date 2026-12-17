@@ -69,6 +69,8 @@ test('ofrece las opciones de los filtros', function () {
             ->where('subject_types', [
                 ['value' => 'user', 'label' => 'Usuario'],
                 ['value' => 'role', 'label' => 'Rol'],
+                ['value' => 'business_profile', 'label' => 'Datos del negocio'],
+                ['value' => 'setting', 'label' => 'Parámetro'],
             ])
             ->has('events', count(ActivityEvent::cases()))
             ->where('logs', [

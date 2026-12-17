@@ -2,6 +2,8 @@
 
 namespace App\Enums;
 
+use App\Support\Modules;
+
 /**
  * Permission list (docs/proyecto.md section 2.2). Policies check these
  * names, never role names. Every case declares the default roles that receive
@@ -25,6 +27,11 @@ enum PermissionName: string
 
     case ActivityView = 'activity.view';
 
+    case SettingsBusiness = 'settings.business';
+    case SettingsWorkshop = 'settings.workshop';
+    case SettingsAgenda = 'settings.agenda';
+    case SettingsModules = 'settings.modules';
+
     /**
      * Default roles that receive the permission. The administrator is always
      * included: PermissionSeeder grants it every permission anyway.
@@ -37,8 +44,43 @@ enum PermissionName: string
             self::UsersView, self::UsersCreate, self::UsersUpdate, self::UsersDeactivate,
             self::UsersDelete, self::UsersChangeEmail,
             self::RolesView, self::RolesCreate, self::RolesUpdate, self::RolesDelete, self::RolesAssign,
-            self::ActivityView => [DefaultRole::Admin],
+            self::ActivityView,
+            self::SettingsBusiness, self::SettingsWorkshop, self::SettingsAgenda, self::SettingsModules => [DefaultRole::Admin],
         };
+    }
+
+    /**
+     * Module the permission belongs to, or null for the core (always on).
+     * Permissions of a switched-off module are hidden from the roles screen
+     * (docs/proyecto.md 1.6); each module adds its cases here.
+     */
+    public function module(): ?Module
+    {
+        return match ($this) {
+            self::SettingsAgenda => Module::Agenda,
+            default => null,
+        };
+    }
+
+    /**
+     * Whether the permission is shown: the core ones always, the others only
+     * while their module is switched on.
+     */
+    public function isVisible(): bool
+    {
+        $module = $this->module();
+
+        return $module === null || Modules::enabled($module);
+    }
+
+    /**
+     * Permissions that are not hidden by a switched-off module.
+     *
+     * @return list<self>
+     */
+    public static function visible(): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $permission) => $permission->isVisible()));
     }
 
     /**

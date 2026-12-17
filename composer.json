@@ -14,6 +14,7 @@
         "brick/math": "0.14.8",
         "chillerlan/php-qrcode": "5.0.5",
         "dompdf/dompdf": "3.1.6",
+        "enshrined/svg-sanitize": "1.1.1",
         "inertiajs/inertia-laravel": "2.0.28",
         "laravel/framework": "12.77.0",
         "laravel/tinker": "2.11.1",

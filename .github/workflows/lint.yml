@@ -1,0 +1,61 @@
+name: linter
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+  pull_request:
+    branches:
+      - main
+
+  workflow_call:
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: |
+          composer install -q --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
+          npm ci
+
+      # Check only: CI never rewrites code. Run `vendor/bin/pint`, `npm run format` and `npm run lint` locally to fix.
+      - name: Pint (PHP code style)
+        run: vendor/bin/pint --test
+
+      - name: Prettier (frontend format)
+        run: npm run format:check
+
+      - name: ESLint
+        run: npx eslint .
+
+      - name: TypeScript types
+        run: npx vue-tsc --noEmit
+
+      - name: Build
+        run: npm run build

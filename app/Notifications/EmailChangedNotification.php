@@ -2,6 +2,8 @@
 
 namespace App\Notifications;
 
+use App\Models\BusinessProfile;
+use App\Support\Markdown;
 use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -49,10 +51,10 @@ class EmailChangedNotification extends Notification implements ShouldBeEncrypted
         $changedAt = $this->changedAt->setTimezone(config('app.timezone'));
 
         return (new MailMessage)
-            ->subject(__('users.mail.email_changed.subject', ['app' => config('app.name')]))
+            ->subject(__('users.mail.email_changed.subject', ['app' => BusinessProfile::current()->name]))
             ->greeting(__('users.mail.email_changed.greeting', ['name' => $this->name]))
             ->line(__('users.mail.email_changed.intro', [
-                'app' => config('app.name'),
+                'app' => Markdown::escape(BusinessProfile::current()->name),
                 'email' => self::mask($this->newEmail),
             ]))
             ->line(__('users.mail.email_changed.when', [

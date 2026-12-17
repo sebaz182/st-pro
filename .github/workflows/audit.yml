@@ -1,0 +1,70 @@
+name: audit
+
+# Known vulnerabilities in dependencies. On pull requests it only reports; the
+# weekly run opens an issue when it fails. No secrets and no deploy.
+#
+# `npm audit --audit-level=high` fails only on high or critical advisories.
+# The 3 moderate advisories of vue-tsc (dev dependency) are known and do not
+# fail the check.
+
+on:
+  schedule:
+    - cron: '0 11 * * 1'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Composer audit
+        id: composer
+        continue-on-error: true
+        run: composer audit --locked --no-interaction
+
+      - name: npm audit (high or worse)
+        id: npm
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
+      - name: Report on the pull request
+        if: github.event_name == 'pull_request' && (steps.composer.outcome == 'failure' || steps.npm.outcome == 'failure')
+        run: |
+          echo "::warning::The dependency audit found vulnerabilities (composer: ${{ steps.composer.outcome }}, npm: ${{ steps.npm.outcome }}). It does not block the pull request."
+
+      - name: Open an issue (weekly run)
+        if: github.event_name != 'pull_request' && (steps.composer.outcome == 'failure' || steps.npm.outcome == 'failure')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create \
+            --title "Dependency audit failed ($(date +%Y-%m-%d))" \
+            --body "composer audit: ${{ steps.composer.outcome }}. npm audit: ${{ steps.npm.outcome }}. See the run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+
+      - name: Fail the weekly run
+        if: github.event_name != 'pull_request' && (steps.composer.outcome == 'failure' || steps.npm.outcome == 'failure')
+        run: exit 1

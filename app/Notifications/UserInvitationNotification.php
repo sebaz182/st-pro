@@ -2,7 +2,9 @@
 
 namespace App\Notifications;
 
+use App\Models\BusinessProfile;
 use App\Support\AppUrl;
+use App\Support\Markdown;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -45,9 +47,10 @@ class UserInvitationNotification extends Notification implements ShouldBeEncrypt
         $hours = intdiv((int) config('auth.passwords.invitations.expire'), 60);
 
         return (new MailMessage)
-            ->subject(__('invitations.mail.subject', ['app' => config('app.name')]))
+            ->subject(__('invitations.mail.subject', ['app' => BusinessProfile::current()->name]))
             ->greeting(__('invitations.mail.greeting', ['name' => $notifiable->name]))
-            ->line(__('invitations.mail.intro', ['app' => config('app.name')]))
+            // Lines are Markdown: the business name goes escaped (the subject is plain text).
+            ->line(__('invitations.mail.intro', ['app' => Markdown::escape(BusinessProfile::current()->name)]))
             ->action(__('invitations.mail.action'), $this->invitationUrl($notifiable))
             ->line(trans_choice('invitations.mail.expires', $hours, ['count' => $hours]))
             ->line(__('invitations.mail.ignore'));

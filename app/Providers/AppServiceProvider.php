@@ -2,11 +2,15 @@
 
 namespace App\Providers;
 
+use App\Enums\Module;
 use App\Models\BusinessProfile;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
 use App\Policies\ActivityPolicy;
+use App\Policies\BusinessProfilePolicy;
+use App\Policies\ModulePolicy;
+use App\Support\AppSettings;
 use App\Support\Mail\MailSafety;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -28,7 +32,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // One instance per request or queued job (the worker drops scoped
+        // instances between jobs), so it never serves stale data.
+        $this->app->scoped(BusinessProfile::class, fn () => BusinessProfile::resolveCurrent());
+        $this->app->scoped(AppSettings::class);
     }
 
     /**
@@ -97,5 +104,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Gate::policy(Activity::class, ActivityPolicy::class);
+        Gate::policy(BusinessProfile::class, BusinessProfilePolicy::class);
+        Gate::policy(Module::class, ModulePolicy::class);
     }
 }

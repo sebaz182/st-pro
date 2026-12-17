@@ -2,7 +2,25 @@
 
 Todos los cambios importantes de ST Pro. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/). La versión vive en el archivo `VERSION` (única fuente; `config/app.php` la lee).
 
-## [0.2.0] - 2026-12-18
+## [0.3.0] - 2026-12-17
+
+Clientes (paso 2).
+
+### Agregado
+
+- Clientes: particular o empresa, documento (DNI, CUIT, CUIL, pasaporte u otro) con CUIT validado, condición de IVA (por defecto Consumidor final), celular, teléfono, mail, domicilio y notas internas. Exige nombre y al menos celular o mail.
+- Búsqueda por nombre sin importar acentos, por celular en cualquier formato (se guarda también en E.164, listo para WhatsApp), por documento y por mail; filtro por tipo y orden.
+- Aviso de posibles duplicados por celular, documento o mail, con "Cargar igual". No bloquea.
+- Alta rápida en un diálogo reutilizable (`QuickClientDialog`), para el ingreso de equipos y la Agenda.
+- Ficha con WhatsApp y Llamar, pestañas de equipos, órdenes de trabajo y turnos, baja (soft delete) e historial de cambios.
+- Permisos `clients.view`, `clients.create`, `clients.update` (Administrador y Recepción), `clients.delete` y `clients.history` (Administrador). Una migración se los agrega a los roles por defecto de las instalaciones existentes.
+- Condición de IVA "Consumidor final" (solo para clientes; no se ofrece para el negocio).
+
+### Corregido
+
+- Los colores del negocio (color de marca y tema de la empresa) no se aplicaban: los pisaban los colores por defecto de `app.css`, que se cargan después con los mismos selectores.
+
+## [0.2.0] - 2026-12-17
 
 Configuración del negocio y base modular (paso 1).
 

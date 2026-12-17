@@ -1,0 +1,30 @@
+<?php
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Permission labels
+    |--------------------------------------------------------------------------
+    |
+    | Labels for each value of App\Enums\PermissionName. Keys contain dots,
+    | so they are looked up as literal keys by the translator.
+    |
+    */
+
+    'users.view' => 'Ver usuarios',
+    'users.create' => 'Crear usuarios y reenviar invitaciones',
+    'users.update' => 'Editar usuarios y enviar link de restablecimiento de contraseña',
+    'users.deactivate' => 'Activar y desactivar usuarios',
+    'users.delete' => 'Eliminar usuarios con invitación pendiente',
+    'users.change_email' => 'Cambiar el email de los usuarios',
+
+    'roles.view' => 'Ver roles',
+    'roles.create' => 'Crear roles',
+    'roles.update' => 'Editar roles y sus permisos',
+    'roles.delete' => 'Eliminar roles',
+    'roles.assign' => 'Asignar roles a usuarios',
+
+    'activity.view' => 'Ver el registro de actividad completo (auditoría de todo el sistema)',
+
+];

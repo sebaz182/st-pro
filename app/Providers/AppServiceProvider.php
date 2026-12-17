@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\BusinessProfile;
 use App\Models\Role;
+use App\Models\Setting;
 use App\Models\User;
 use App\Policies\ActivityPolicy;
 use App\Support\Mail\MailSafety;
@@ -43,6 +45,8 @@ class AppServiceProvider extends ServiceProvider
             'user' => User::class,
             'role' => Role::class,
             'permission' => Permission::class,
+            'business_profile' => BusinessProfile::class,
+            'setting' => Setting::class,
         ]);
 
         // Minimum 8 characters; in production also mixed case, numbers and

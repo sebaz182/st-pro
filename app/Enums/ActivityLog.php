@@ -12,6 +12,7 @@ enum ActivityLog: string
 {
     case Security = 'security';
     case Auth = 'auth';
+    case Settings = 'settings';
 
     public function label(): string
     {

@@ -74,6 +74,7 @@ test('ofrece las opciones de los filtros', function () {
             ->where('logs', [
                 ['value' => 'security', 'label' => 'Seguridad'],
                 ['value' => 'auth', 'label' => 'Autenticación'],
+                ['value' => 'settings', 'label' => 'Configuración'],
             ])
             ->where('filters', ['log' => null, 'causer' => null, 'subject_type' => null, 'event' => null, 'from' => null, 'to' => null]));
 });

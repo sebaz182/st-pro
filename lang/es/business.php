@@ -74,6 +74,7 @@ return [
         'monotax' => 'Responsable Monotributo',
         'exempt' => 'IVA Sujeto Exento',
         'not_applicable' => 'IVA No Alcanzado',
+        'final_consumer' => 'Consumidor final',
     ],
 
     'themes' => [

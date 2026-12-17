@@ -89,9 +89,9 @@ describe('app.blade.php', function () {
 
         $html = $this->get(route('login'))->assertOk()->getContent();
 
-        expect($html)->toContain('<style id="brand-theme">:root{--primary:')
-            ->toContain('.dark{--primary:')
-            ->not->toContain('.theme-brand{')
+        expect($html)->toContain('<style id="brand-theme">html:root{--primary:')
+            ->toContain('html.dark{--primary:')
+            ->not->toContain('html.theme-brand{')
             ->toContain('<title inertia>Taller Pérez</title>')
             ->toContain('<link rel="icon" href="/brand/logo/abc.png">')
             ->toContain('<html lang="es" class="">');
@@ -113,7 +113,7 @@ describe('app.blade.php', function () {
 
         $html = $this->actingAs($user)->get(route('dashboard'))->getContent();
 
-        expect($html)->toContain('.theme-brand{--background:')
+        expect($html)->toContain('html.theme-brand{--background:')
             ->toContain('class="theme-brand dark"');
     });
 

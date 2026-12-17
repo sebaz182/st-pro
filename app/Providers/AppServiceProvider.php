@@ -5,11 +5,13 @@ namespace App\Providers;
 use App\Enums\Module;
 use App\Enums\PermissionName;
 use App\Models\BusinessProfile;
+use App\Models\Client;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
 use App\Policies\ActivityPolicy;
 use App\Policies\BusinessProfilePolicy;
+use App\Policies\ClientPolicy;
 use App\Policies\ModulePolicy;
 use App\Support\AppSettings;
 use App\Support\Mail\MailSafety;
@@ -56,6 +58,7 @@ class AppServiceProvider extends ServiceProvider
             'permission' => Permission::class,
             'business_profile' => BusinessProfile::class,
             'setting' => Setting::class,
+            'client' => Client::class,
         ]);
 
         // Minimum 8 characters; in production also mixed case, numbers and
@@ -129,6 +132,7 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::policy(Activity::class, ActivityPolicy::class);
         Gate::policy(BusinessProfile::class, BusinessProfilePolicy::class);
+        Gate::policy(Client::class, ClientPolicy::class);
         Gate::policy(Module::class, ModulePolicy::class);
     }
 }

@@ -32,4 +32,10 @@ return [
     'settings.agenda' => 'Editar el horario de atención, los días no laborables y los motivos de turno (módulo Agenda)',
     'settings.modules' => 'Prender y apagar módulos',
 
+    'clients.view' => 'Ver el listado y la ficha de los clientes',
+    'clients.create' => 'Cargar clientes nuevos',
+    'clients.update' => 'Editar los datos de los clientes',
+    'clients.delete' => 'Dar de baja clientes',
+    'clients.history' => 'Ver el historial de cambios de un cliente',
+
 ];

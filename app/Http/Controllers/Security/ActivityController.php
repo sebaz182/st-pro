@@ -6,6 +6,7 @@ use App\Enums\ActivityEvent;
 use App\Enums\ActivityLog;
 use App\Http\Controllers\Controller;
 use App\Models\BusinessProfile;
+use App\Models\Client;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
@@ -37,6 +38,7 @@ class ActivityController extends Controller
         'role' => Role::class,
         'business_profile' => BusinessProfile::class,
         'setting' => Setting::class,
+        'client' => Client::class,
     ];
 
     /**

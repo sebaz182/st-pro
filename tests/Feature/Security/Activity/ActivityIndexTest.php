@@ -71,12 +71,14 @@ test('ofrece las opciones de los filtros', function () {
                 ['value' => 'role', 'label' => 'Rol'],
                 ['value' => 'business_profile', 'label' => 'Datos del negocio'],
                 ['value' => 'setting', 'label' => 'Parámetro'],
+                ['value' => 'client', 'label' => 'Cliente'],
             ])
             ->has('events', count(ActivityEvent::cases()))
             ->where('logs', [
                 ['value' => 'security', 'label' => 'Seguridad'],
                 ['value' => 'auth', 'label' => 'Autenticación'],
                 ['value' => 'settings', 'label' => 'Configuración'],
+                ['value' => 'clients', 'label' => 'Clientes'],
             ])
             ->where('filters', ['log' => null, 'causer' => null, 'subject_type' => null, 'event' => null, 'from' => null, 'to' => null]));
 });

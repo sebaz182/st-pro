@@ -8,9 +8,12 @@ Sistema chico y configurable para **servicios técnicos** de reparación de equi
 - Repo privado propio `st-pro` en GitHub (cuenta `sebaz182`).
 - **Paso 0 terminado** (2026-12-17): esqueleto y Seguridad extraída de SAC. Dependencias actualizadas con parches de seguridad (ya no son idénticas a SAC; `composer audit` limpio, `npm audit` con 3 moderados en `vue-tsc` 2, solo desarrollo).
 - **Paso 1 terminado** (2026-12-17, versión 0.2.0): configuración del negocio (datos, logo, apariencia y regional), color de marca y tema de la empresa, tema por usuario, sistema modular (Agenda prendible; Stock, WhatsApp y Reserva online "Próximamente"), parámetros (`AppSettings`), mails con el nombre del negocio y CI en GitHub Actions. Revisión de seguridad con hallazgos corregidos. 657 tests y smoke de navegador en verde.
-- **Próximo:** Paso 2, Clientes (sección 5).
+- **Paso 2 terminado** (2026-12-17, versión 0.3.0): Clientes con búsqueda normalizada, aviso de duplicados, alta rápida reutilizable (`QuickClientDialog`), historial y permisos para Recepción. Incluye el arreglo de los colores del negocio (selectores `html:root`, `html.dark`, `html.theme-brand`).
+- **Próximo:** Paso 3, Equipos y catálogo, con checklist de ingreso y fallas frecuentes (sección 6).
+- **Antivirus:** la PC tiene ESET; `tests/` está excluida porque `LogoHardeningTest.php` lleva muestras de ataques.
 - `main` protegida (sin force push ni borrado, sin PR obligatorio). Trabajo en ramas `feature/*` que se mergean con `--no-ff`.
 - **Autorización:** el chequeo de permisos de spatie está desactivado (`register_permission_check_method = false`) y lo hace un `Gate::before` propio en `AppServiceProvider`, que además niega los permisos de módulos apagados. Toda ruta de un módulo lleva el middleware `module:<clave>` (lo exige un test).
+- **Permisos nuevos de un módulo:** van en `PermissionName` con `defaultRoles()` y, además, en una migración propia que los crea y los agrega a los roles por defecto existentes, buscándolos por `roles.key` (ejemplo: `2026_12_19_100001_grant_clients_permissions_to_default_roles.php`). Corre una sola vez: en una instalación existente agrega los permisos que falten en ese momento, y después lo que el administrador saque a mano no vuelve (ni la migración ni los seeders lo reponen).
 - **Local:** los mails se envían por cola; hace falta `php artisan queue:work` corriendo (lo levanta el agente principal). Smoke de navegador: `BROWSER_EMAIL=qa@local.test BROWSER_PASSWORD=<de .env> npm run test:browser`, lo corre el agente principal porque los agentes no leen `.env`.
 
 ## Decisiones del usuario (no reabrir)

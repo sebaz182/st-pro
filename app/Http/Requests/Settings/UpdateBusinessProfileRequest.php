@@ -73,7 +73,7 @@ class UpdateBusinessProfileRequest extends FormRequest
             'name' => ['required', 'string', 'max:120', self::NO_CONTROL],
             'legal_name' => ['nullable', 'string', 'max:150', self::NO_CONTROL],
             'tax_id' => ['nullable', 'digits:11', new Cuit],
-            'tax_condition' => ['nullable', Rule::enum(TaxCondition::class)],
+            'tax_condition' => ['nullable', Rule::in(TaxCondition::businessValues())],
             'street' => ['nullable', 'string', 'max:150', self::NO_CONTROL],
             'city' => ['nullable', 'string', 'max:100', self::NO_CONTROL],
             'province' => ['nullable', Rule::enum(Province::class)],

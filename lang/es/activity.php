@@ -44,6 +44,12 @@ return [
             'updated' => 'Rol modificado',
             'deleted' => 'Rol eliminado',
         ],
+        'client' => [
+            'created' => 'Cliente creado',
+            'updated' => 'Cliente modificado',
+            'deleted' => 'Cliente eliminado',
+            'restored' => 'Cliente restaurado',
+        ],
     ],
 
     // Log names (activity_log.log_name).
@@ -51,6 +57,7 @@ return [
         'security' => 'Seguridad',
         'auth' => 'Autenticación',
         'settings' => 'Configuración',
+        'clients' => 'Clientes',
     ],
 
     'subjects' => [
@@ -58,6 +65,7 @@ return [
         'role' => 'Rol',
         'business_profile' => 'Datos del negocio',
         'setting' => 'Parámetro',
+        'client' => 'Cliente',
     ],
 
     'fields' => [
@@ -67,6 +75,15 @@ return [
         'is_technician' => 'Puede ser asignado como técnico',
         'roles' => 'Roles',
         'permissions' => 'Permisos',
+        'type' => 'Tipo',
+        'document_type' => 'Tipo de documento',
+        'document_number' => 'Número de documento',
+        'tax_condition' => 'Condición frente al IVA',
+        'mobile_phone' => 'Celular',
+        'phone' => 'Teléfono',
+        'address' => 'Dirección',
+        'city' => 'Ciudad',
+        'notes' => 'Notas internas',
     ],
 
     'context' => [

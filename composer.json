@@ -15,7 +15,7 @@
         "chillerlan/php-qrcode": "5.0.5",
         "dompdf/dompdf": "3.1.6",
         "inertiajs/inertia-laravel": "2.0.28",
-        "laravel/framework": "12.73.0",
+        "laravel/framework": "12.77.0",
         "laravel/tinker": "2.11.1",
         "league/flysystem-aws-s3-v3": "3.35.3",
         "propaganistas/laravel-phone": "6.1.0",

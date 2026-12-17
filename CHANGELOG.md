@@ -2,6 +2,22 @@
 
 Todos los cambios importantes de ST Pro. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/). La versión vive en el archivo `VERSION` (única fuente; `config/app.php` la lee).
 
+## [0.4.0] - 2026-12-17
+
+Equipos y catálogo (paso 3).
+
+### Agregado
+
+- Catálogo de equipos configurable (Configuración → Equipos): tipos con su checklist de ingreso, marcas, modelos y fallas frecuentes, por tipo o generales. Lo que está en uso no se borra, se desactiva.
+- Catálogo inicial (10 tipos, 21 marcas, 84 modelos y 43 fallas) cargado por una migración que corre una sola vez y no pisa lo editado por el negocio.
+- Equipos de clientes: tipo, marca, modelo, serie, IMEI (validado con Luhn y obligatorio en los tipos que lo piden, salvo con "no disponible"), color y notas. Ficha, listado con filtros, edición y baja.
+- Alta al vuelo de marcas y modelos desde el formulario, deduplicando por nombre normalizado y reactivando los desactivados.
+- Aviso de serie o IMEI ya conocidos con "Cargar igual". No bloquea, y no muestra el nombre del otro cliente a quien no tiene permiso para ver clientes.
+- Formulario de equipo reutilizable (`DeviceFields`) para el ingreso de la OT.
+- Permisos `work_orders.view`, `work_orders.create` y `work_orders.update` para los roles por defecto. El Técnico ve del cliente solo el nombre y el celular.
+- Menú lateral con submenús plegables, que recuerdan su estado y se abren solos en la página actual.
+- Protección de la base de desarrollo: `migrate:fresh`, `refresh`, `reset`, `rollback` y `db:wipe` se bloquean en producción y sobre las bases de `DB_PROTECTED_DATABASES`.
+
 ## [0.3.0] - 2026-12-17
 
 Clientes (paso 2).

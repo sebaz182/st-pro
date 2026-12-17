@@ -1,0 +1,32 @@
+# Cambios
+
+Todos los cambios importantes de ST Pro. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/). La versión vive en el archivo `VERSION` (única fuente; `config/app.php` la lee).
+
+## [0.2.0] - 2026-12-18
+
+Configuración del negocio y base modular (paso 1).
+
+### Agregado
+
+- Datos del negocio (`business_profile`): identidad, domicilio, contacto, datos fiscales con CUIT validado, redes, horario, zona horaria y moneda. `UpdateBusinessProfile` toma la fila con `lockForUpdate` y la crea la primera vez.
+- Logo: PNG y JPG se recodifican con GD; el SVG se sanea con `enshrined/svg-sanitize` 1.1.1 y admite una versión PNG para mails y favicon. Se guarda en el disco privado y se sirve por `/brand/logo/{archivo}` con caché inmutable.
+- Parámetros (`settings`) con defaults en `config/stpro.php` y `AppSettings` (cacheado por request, con log `settings`).
+- Sistema modular: enum `Module` (`agenda`, `stock`, `whatsapp`, `online_booking`), middleware `module:<clave>` (404 si está apagado), acción `ToggleModule` con control de dependencias y pantalla Módulos (`/settings/modules`). Apagar no borra datos. La matriz de permisos de los roles oculta los permisos de los módulos apagados y los roles los conservan.
+- Color de marca y tema de la empresa (`BrandColor`, `ThemePalette`): variables de `app.css` calculadas con contraste mínimo 4,5:1 en textos y 3:1 en controles, paletas sugeridas y advertencias de contraste.
+- Tema por usuario (`users.theme`: claro, oscuro, según el sistema o de la empresa) con cookie `theme` para pintar sin parpadeo, y tema por defecto configurable.
+- `BusinessDetails` ("lo que no está cargado no se imprime") y `BusinessClock` (el "hoy" del negocio). Los respaldos se programan en la zona horaria del negocio.
+- Mails: el remitente y las notificaciones de Seguridad usan el nombre del negocio, con su logo, su contacto y su color de marca en el botón.
+- Permisos `settings.business`, `settings.workshop`, `settings.agenda` y `settings.modules` (solo Administrador).
+- Props compartidas `brand`, `modules` y `theme`.
+- CI con GitHub Actions: tests con MySQL 8.4, Pint, ESLint, Prettier, `vue-tsc`, build, `composer audit` y `npm audit --audit-level=high`.
+
+## [0.1.0] - 2026-12-17
+
+Arranque del repositorio con Seguridad (paso 0).
+
+### Agregado
+
+- Laravel 12 nuevo con dependencias en versión exacta, bases `st_pro` y `st_pro_test`.
+- Seguridad: usuarios, roles y permisos con roles por defecto (Administrador, Recepción, Técnico), invitaciones, registro de actividad, login, restablecimiento de contraseña y recuperación de acceso del administrador.
+- Técnico como atributo del usuario (`is_technician`).
+- Protección de mails fuera de producción (solo Mailpit), `TrustHosts` y respaldos con `spatie/laravel-backup`.

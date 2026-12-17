@@ -50,11 +50,14 @@ return [
     'logs' => [
         'security' => 'Seguridad',
         'auth' => 'Autenticación',
+        'settings' => 'Configuración',
     ],
 
     'subjects' => [
         'user' => 'Usuario',
         'role' => 'Rol',
+        'business_profile' => 'Datos del negocio',
+        'setting' => 'Parámetro',
     ],
 
     'fields' => [

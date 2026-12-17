@@ -1,15 +1,36 @@
 <script setup lang="ts">
 import UserInfo from '@/components/UserInfo.vue';
-import { DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import type { AuthUser } from '@/types';
-import { Link } from '@inertiajs/vue3';
+import {
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
+    DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu';
+import { useAppearance } from '@/composables/useAppearance';
+import type { AuthUser, UserTheme } from '@/types';
+import { Link, usePage } from '@inertiajs/vue3';
 import { LogOut, Settings } from 'lucide-vue-next';
+import { computed } from 'vue';
 
 interface Props {
     user: AuthUser;
 }
 
 defineProps<Props>();
+
+const page = usePage();
+const { theme, setTheme } = useAppearance();
+
+// Quick access to the theme: the company theme only shows up when the business switched it on.
+const themes = computed<UserTheme[]>(() => (page.props.brand?.theme_enabled ? ['light', 'dark', 'system', 'brand'] : ['light', 'dark', 'system']));
+
+function onTheme(value: string): void {
+    if (value !== theme.value) {
+        setTheme(value as UserTheme);
+    }
+}
 </script>
 
 <template>
@@ -27,6 +48,13 @@ defineProps<Props>();
             </Link>
         </DropdownMenuItem>
     </DropdownMenuGroup>
+    <DropdownMenuSeparator />
+    <DropdownMenuLabel class="text-xs font-normal text-muted-foreground">{{ $t('ui.nav.theme') }}</DropdownMenuLabel>
+    <DropdownMenuRadioGroup :model-value="theme" @update:model-value="onTheme">
+        <DropdownMenuRadioItem v-for="value in themes" :key="value" :value="value">
+            {{ $t(`business.themes.${value}`) }}
+        </DropdownMenuRadioItem>
+    </DropdownMenuRadioGroup>
     <DropdownMenuSeparator />
     <DropdownMenuItem :as-child="true">
         <Link class="block w-full" method="post" :href="route('logout')" as="button">

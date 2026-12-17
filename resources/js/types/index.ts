@@ -24,8 +24,33 @@ export interface Flash {
     warning?: string | null;
 }
 
-export interface SharedData {
+/** Variables of app.css as "H S% L%" strings, keyed by "--name". */
+export type ThemeVariables = Record<string, string>;
+
+export type UserTheme = 'light' | 'dark' | 'system' | 'brand';
+
+/** Public brand data (shared prop "brand"; it also reaches guests). */
+export interface Brand {
     name: string;
+    logo_url: string | null;
+    favicon_url: string | null;
+    /** Variables of the brand color for light and dark mode (null without a color). */
+    light: ThemeVariables | null;
+    dark: ThemeVariables | null;
+    /** Variables of the company theme, only when it is active. */
+    company: ThemeVariables | null;
+    company_base: 'light' | 'dark' | null;
+    theme_enabled: boolean;
+}
+
+export interface SharedData {
+    /** Name of the business. */
+    name: string;
+    brand: Brand;
+    /** Keys of the modules that are switched on. */
+    modules: string[];
+    /** Effective theme of the user. */
+    theme: UserTheme;
     app: { version: string };
     auth: Auth;
     flash: Flash;
@@ -67,3 +92,4 @@ export interface Option<T = string> {
 export type User = AuthUser;
 
 export type BreadcrumbItemType = BreadcrumbItem;
+export * from './business';

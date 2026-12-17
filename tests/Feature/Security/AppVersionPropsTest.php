@@ -26,6 +26,6 @@ test('las props compartidas son solo las de la base', function () {
         ->assertInertia(function (Assert $page) {
             $keys = collect($page->toArray()['props'])->keys()->sort()->values()->all();
 
-            expect($keys)->toBe(['app', 'auth', 'errors', 'flash', 'name']);
+            expect($keys)->toBe(['app', 'auth', 'brand', 'errors', 'flash', 'modules', 'name', 'theme']);
         });
 });

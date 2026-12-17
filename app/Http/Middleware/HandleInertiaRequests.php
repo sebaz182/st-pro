@@ -2,7 +2,11 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\PermissionName;
+use App\Models\BusinessProfile;
 use App\Models\User;
+use App\Support\BrandTheme;
+use App\Support\Modules;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -43,7 +47,15 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            'name' => config('app.name'),
+            // Name of the business (the product name APP_NAME is never shown to the client).
+            'name' => fn () => BusinessProfile::current()->name,
+            // Public brand data (it also reaches guests on the login page):
+            // never the address, tax data or audit columns.
+            'brand' => fn () => BrandTheme::props(),
+            // Keys of the modules that are on (hide menu items of the others).
+            'modules' => fn () => Modules::activeKeys(),
+            // Effective theme of the user: light, dark, system or brand.
+            'theme' => fn () => BrandTheme::effectiveTheme($request->user(), $request->cookie('theme')),
             'app' => fn () => [
                 'version' => config('app.version'),
             ],
@@ -71,7 +83,9 @@ class HandleInertiaRequests extends Middleware
                 'name' => $user->name,
                 'email' => $user->email,
             ],
-            'permissions' => $user->permissionNames()->sort()->values()->all(),
+            'permissions' => $user->permissionNames()
+                ->intersect(array_column(PermissionName::visible(), 'value'))
+                ->sort()->values()->all(),
         ];
     }
 }

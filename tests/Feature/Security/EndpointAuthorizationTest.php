@@ -9,9 +9,14 @@
  * The happy path of each endpoint is in the test file of its topic.
  */
 
+use App\Enums\DefaultRole;
 use App\Enums\PermissionName;
+use App\Models\BusinessProfile;
 use App\Models\Role;
+use App\Models\Setting;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
@@ -52,10 +57,24 @@ dataset('security endpoints', [
     ])],
     'roles.destroy' => [PermissionName::RolesDelete, fn (TestCase $t): TestResponse => $t->delete(route('roles.destroy', roleWithPermissions([])))],
     'activity.index' => [PermissionName::ActivityView, fn (TestCase $t): TestResponse => $t->get(route('activity.index'))],
+    'business.edit' => [PermissionName::SettingsBusiness, fn (TestCase $t): TestResponse => $t->get(route('business.edit'))],
+    'business.update' => [PermissionName::SettingsBusiness, fn (TestCase $t): TestResponse => $t->put(route('business.update'), [
+        'name' => 'Taller', 'timezone' => 'America/Argentina/Buenos_Aires', 'currency_code' => 'ARS', 'currency_symbol' => '$',
+    ])],
+    'business.theme-preview' => [PermissionName::SettingsBusiness, fn (TestCase $t): TestResponse => $t->post(route('business.theme-preview'), [
+        'brand_color' => '#1d4ed8',
+    ])],
+    'business.logo.store' => [PermissionName::SettingsBusiness, fn (TestCase $t): TestResponse => $t->post(route('business.logo.store'), [
+        'logo' => UploadedFile::fake()->image('logo.png', 200, 200),
+    ])],
+    'business.logo.destroy' => [PermissionName::SettingsBusiness, fn (TestCase $t): TestResponse => $t->delete(route('business.logo.destroy'))],
+    'modules.index' => [PermissionName::SettingsModules, fn (TestCase $t): TestResponse => $t->get(route('modules.index'))],
+    'modules.update' => [PermissionName::SettingsModules, fn (TestCase $t): TestResponse => $t->put(route('modules.update', 'agenda'), ['enabled' => false])],
 ]);
 
 beforeEach(function () {
     seedPermissions();
+    Storage::fake('local');
 });
 
 test('un invitado es redirigido al login', function (PermissionName $permission, Closure $send) {
@@ -104,4 +123,43 @@ test('una respuesta 403 no modifica nada', function () {
     $this->assertModelExists($role);
     expect(Activity::query()->count())->toBe($activities)
         ->and(Role::query()->count())->toBe($roles);
+});
+
+test('un 403 de Configuración no guarda nada: ni negocio, ni logo, ni parámetros ni log', function () {
+    $this->actingAs(userWithAllPermissionsExcept(PermissionName::SettingsBusiness, PermissionName::SettingsModules));
+    $activities = Activity::query()->count();
+
+    $this->put(route('business.update'), ['name' => 'Taller', 'timezone' => 'UTC', 'currency_code' => 'ARS', 'currency_symbol' => '$'])->assertForbidden();
+    $this->post(route('business.logo.store'), ['logo' => UploadedFile::fake()->image('logo.png', 200, 200)])->assertForbidden();
+    $this->put(route('modules.update', 'agenda'), ['enabled' => false])->assertForbidden();
+
+    expect(BusinessProfile::query()->count())->toBe(0)
+        ->and(Setting::query()->count())->toBe(0)
+        ->and(Storage::disk('local')->allFiles())->toBe([])
+        ->and(Activity::query()->count())->toBe($activities);
+});
+
+test('Recepción y Técnico no tienen permisos de Configuración por defecto', function () {
+    foreach (PermissionName::cases() as $permission) {
+        if (str_starts_with($permission->value, 'settings.')) {
+            expect($permission->defaultRoles())->toBe([DefaultRole::Admin]);
+        }
+    }
+
+    expect(Role::query()->admin()->first()->hasPermissionTo('settings.modules'))->toBeTrue();
+});
+
+test('las preferencias propias de apariencia piden sesión pero no permisos', function () {
+    $this->get(route('appearance'))->assertRedirect(route('login'));
+    $this->put(route('appearance.update'), ['theme' => 'dark'])->assertRedirect(route('login'));
+
+    $this->actingAs(User::factory()->create());
+
+    $this->get(route('appearance'))->assertOk();
+    $this->put(route('appearance.update'), ['theme' => 'dark'])->assertSessionHasNoErrors();
+});
+
+test('el logo del negocio es público y el resto de /settings/business no', function () {
+    $this->get(route('brand.logo', ['file' => str_repeat('a', 40).'.png']))->assertNotFound();
+    $this->get('/settings/business')->assertRedirect(route('login'));
 });

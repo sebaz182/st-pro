@@ -3,6 +3,7 @@
 namespace App\Actions\Security;
 
 use App\Enums\ActivityEvent;
+use App\Enums\PermissionName;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\SecurityActivity;
@@ -28,6 +29,11 @@ class SaveRole
             } else {
                 $role->fill(['name' => $name])->save();
             }
+
+            // The screen hides the permissions of a module that is off: the role keeps them,
+            // so switching the module back on restores what each role could do.
+            $hidden = array_values(array_diff($before, array_map(fn (PermissionName $permission) => $permission->value, PermissionName::visible())));
+            $permissions = array_values(array_unique([...$permissions, ...$hidden]));
 
             $role->syncPermissions($permissions);
 

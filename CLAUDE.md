@@ -6,10 +6,12 @@ Sistema chico y configurable para **servicios técnicos** de reparación de equi
 
 - **2026-12-17:** el usuario **aprobó** `docs/proyecto.md`, con las recomendaciones de la sección 20 salvo tres que resolvió distinto: IVA configurable (#2), ticket térmico con QR en v1 (#7) y un servidor por cliente (#13). El documento es la fuente de verdad para implementar.
 - Repo privado propio `st-pro` en GitHub (cuenta `sebaz182`).
-- **Paso 0 terminado** (2026-12-17): esqueleto con las versiones exactas de SAC y Seguridad extraída y depurada. 429 tests, Pint, lint, `vue-tsc`, build y smoke de navegador en verde. `main` protegida (sin force push ni borrado, sin PR obligatorio).
-- **Próximo:** Paso 1, Configuración del negocio con temas (sección 4 y 4.2.1).
-- **Pendiente de decisión del usuario:** `composer audit` marca 53 avisos en 11 paquetes heredados de las versiones de SAC.
-- **Smoke de navegador:** `BROWSER_EMAIL=qa@local.test BROWSER_PASSWORD=<de .env> npm run test:browser`. Lo corre el agente principal, porque los agentes no leen `.env`.
+- **Paso 0 terminado** (2026-12-17): esqueleto y Seguridad extraída de SAC. Dependencias actualizadas con parches de seguridad (ya no son idénticas a SAC; `composer audit` limpio, `npm audit` con 3 moderados en `vue-tsc` 2, solo desarrollo).
+- **Paso 1 terminado** (2026-12-17, versión 0.2.0): configuración del negocio (datos, logo, apariencia y regional), color de marca y tema de la empresa, tema por usuario, sistema modular (Agenda prendible; Stock, WhatsApp y Reserva online "Próximamente"), parámetros (`AppSettings`), mails con el nombre del negocio y CI en GitHub Actions. Revisión de seguridad con hallazgos corregidos. 657 tests y smoke de navegador en verde.
+- **Próximo:** Paso 2, Clientes (sección 5).
+- `main` protegida (sin force push ni borrado, sin PR obligatorio). Trabajo en ramas `feature/*` que se mergean con `--no-ff`.
+- **Autorización:** el chequeo de permisos de spatie está desactivado (`register_permission_check_method = false`) y lo hace un `Gate::before` propio en `AppServiceProvider`, que además niega los permisos de módulos apagados. Toda ruta de un módulo lleva el middleware `module:<clave>` (lo exige un test).
+- **Local:** los mails se envían por cola; hace falta `php artisan queue:work` corriendo (lo levanta el agente principal). Smoke de navegador: `BROWSER_EMAIL=qa@local.test BROWSER_PASSWORD=<de .env> npm run test:browser`, lo corre el agente principal porque los agentes no leen `.env`.
 
 ## Decisiones del usuario (no reabrir)
 

@@ -112,7 +112,8 @@ ST Pro es **modular**: hay un núcleo que siempre está y módulos que el Admini
 - **Apagado** significa:
   - las rutas responden 404 (middleware `module:<clave>`);
   - desaparece del menú, de Inicio, de Avisos y de la matriz de permisos;
-  - los comandos programados del módulo no corren.
+  - los comandos programados del módulo no corren;
+  - los permisos del módulo se niegan en el `Gate` aunque el rol los tenga.
 - **Apagar no borra nada.** Los datos quedan y vuelven al prenderlo. Una OT que nació de un turno sigue mostrando el dato aunque la Agenda esté apagada.
 - Un módulo con dependencias no se prende si falta la otra (por ejemplo, Reserva online sin Agenda).
 - El núcleo no depende de ningún módulo. Los módulos se enganchan al núcleo por puntos de extensión: eventos de la OT (`WorkOrderReceived`, `WorkOrderReady`, `WorkOrderDelivered`, `QuoteAccepted`) y secciones opcionales de la ficha de la OT.
@@ -234,7 +235,7 @@ Hay dos piezas, porque los datos son de dos tipos distintos.
   - `logo_path`, `logo_raster_path` (PNG para PDF y mails), `brand_color` (`#rrggbb`)
   - `timezone` (default `America/Argentina/Buenos_Aires`), `currency_code` (default `ARS`), `currency_symbol` (default `$`)
   - `document_footer`, auditoría y timestamps
-- **`settings`**: clave y valor para parámetros y textos (patrón de SAC). Los defaults viven en `config/stpro.php` y los textos por defecto en `lang/es/*`; sin fila, vale el default. Se leen con `AppSettings` y los cambios van al log `settings`.
+- **`settings`**: clave y valor para parámetros y textos (patrón de SAC). Los defaults viven en `config/stpro.php` y los textos por defecto en `lang/es/*`; sin fila, vale el default. Se leen con `AppSettings` y los cambios van al log `settings`. Un parámetro secreto (por ejemplo, un token de API) nunca va en `settings`: va en `.env` o, si debe editarse desde el sistema, cifrado y fuera del log.
 
 ### 4.2 Qué se porta de SAC-taller (como idea, con código nuevo)
 
@@ -371,7 +372,7 @@ Reglas:
 
 | Tabla | Campos clave | Notas |
 |---|---|---|
-| `device_types` | `name` (único), `accessory_options` (json), `requires_imei` (bool), `sort_order`, `is_active` | Sembrados: Celular, Tablet, Notebook, PC, All in one, Consola, Impresora, Monitor, TV, Otro. Cada tipo tiene su lista de accesorios; por ejemplo, Celular: chip, tarjeta SD, funda, cargador |
+| `device_types` | `name` (único), `accessory_options` (json), `intake_checklist` (json: lista de ítems a probar), `requires_imei` (bool), `sort_order`, `is_active` | Sembrados: Celular, Tablet, Notebook, PC, All in one, Consola, Impresora, Monitor, TV, Otro. Cada tipo tiene su lista de accesorios; por ejemplo, Celular: chip, tarjeta SD, funda, cargador |
 | `device_brands` | `name`, `name_normalized` (único), `is_active` | Independiente del tipo |
 | `device_models` | `device_brand_id`, `device_type_id`, `name`, `name_normalized`; `unique(brand, type, normalized)` | Se crean al vuelo desde el ingreso, con dedupe |
 | `devices` (SoftDeletes, auditoría, log `workshop`) | `client_id` (restrict), `device_type_id`, `device_brand_id`, `device_model_id` (nullable), `variant` (texto libre: "128 GB, negro"), `serial_number`, `serial_normalized` (índice, **no único**), `notes` | Ficha con el historial de OT del equipo |
@@ -380,6 +381,20 @@ Reglas:
 - Un tipo, marca o modelo en uso no se borra: se desactiva.
 - Al cargar un número de serie o IMEI que ya pasó por el taller, el sistema avisa con link a las OT anteriores, sin bloquear.
 - **Pantallas**: `devices/Show` (datos y todas sus OT) y `devices/Index` (búsqueda por serie o IMEI).
+
+**Checklist de ingreso** (por tipo de equipo):
+
+- Cada tipo trae su lista de ítems a probar al recibir el equipo, sembrada y editable en Configuración → Equipos. Por ejemplo, Celular: enciende, pantalla, táctil, cámaras, carga, audio, micrófono, wifi y señal, botones, biometría. Notebook: enciende, pantalla, teclado, touchpad, carga, puertos, wifi, audio.
+- Al ingresar, cada ítem se marca **Funciona**, **No funciona** o **No se pudo probar** (por ejemplo, porque el equipo no enciende), con una observación opcional.
+- Se guarda en la OT (`work_orders.intake_checklist`, json con el texto del ítem copiado, para que cambiar la lista no altere las OT viejas).
+- Se imprime en el comprobante de ingreso (A4 y ticket) y el cliente lo firma: es la prueba del estado en que entró el equipo.
+- No es obligatorio completarlo, salvo que el negocio lo active (`workshop.intake_checklist_required`).
+
+**Fallas frecuentes** (`common_faults`: `name`, `device_type_id` nullable para las que valen para todos, `sort_order`, `is_active`):
+
+- Textos rápidos para la falla que declara el cliente: "No enciende", "Pantalla rota", "No carga", "Se moja", "Lento", "Virus", "No da imagen".
+- En el ingreso aparecen como botones según el tipo de equipo. Un clic agrega el texto a `problem_description`, que sigue siendo editable.
+- Sembradas y editables en Configuración → Equipos. Sirven también para el informe de fallas más comunes.
 
 ---
 
@@ -449,7 +464,7 @@ Reglas:
 - **`work-orders/Index`**:
   - Pestañas rápidas: Abiertas, Para diagnosticar, Esperando aprobación, En reparación, Listas, Abandonadas, Garantías.
   - Filtros: búsqueda por OT, cliente, celular, serie o IMEI, marca o modelo; técnico; "Mis OT"; "Atrasadas"; "Con saldo"; "Presupuesto vencido"; fechas.
-- **`work-orders/Create`**, pensada para el mostrador: cliente con alta rápida, equipo (existente o nuevo), falla, accesorios según el tipo de equipo, estado físico, contraseña o patrón, respaldo autorizado, diagnóstico (cobrar ahora o dejar pendiente), "Garantía de OT-…" y "Avisar al cliente". Al guardar abre el diálogo de impresión de etiqueta y comprobante.
+- **`work-orders/Create`**, pensada para el mostrador: cliente con alta rápida, equipo (existente o nuevo), falla con botones de fallas frecuentes, checklist de ingreso del tipo de equipo, accesorios según el tipo de equipo, estado físico, contraseña o patrón, respaldo autorizado, diagnóstico (cobrar ahora o dejar pendiente), "Garantía de OT-…" y "Avisar al cliente". Al guardar abre el diálogo de impresión de etiqueta y comprobante.
 - **`work-orders/Show`**: encabezado con acciones según los permisos (`can`), cliente, equipo y sus OT anteriores, ingreso, contraseña ("Ver"), diagnóstico, presupuestos, trabajo realizado, cobros y saldo, garantía, comprobantes, avisos enviados, link público, notas internas e historial.
 - **`work-orders/Edit`**: datos de ingreso, sin cambiar el cliente.
 
@@ -672,6 +687,14 @@ El presentador `WorkOrderPublicStatus` sirve también para el bot futuro.
 
 ---
 
+### 15.1 App instalable en el celular (PWA)
+
+- `manifest.webmanifest` generado con el **nombre, el color y el logo del negocio** (íconos PNG desde `logo_raster_path`), `display: standalone` y `start_url: /dashboard`.
+- Service worker mínimo: guarda solo los recursos estáticos del build (JS, CSS, fuentes e íconos) y una página "Sin conexión". **Nunca guarda páginas ni datos** del sistema, porque son privados y cambian.
+- Botón "Instalar en este equipo" en el menú del usuario cuando el navegador lo permite, con instrucciones para iPhone.
+- Abierto desde el ícono, escanear el QR del ticket con la cámara abre la OT dentro de la app.
+- Pantallas pensadas para celular primero en lo que usa el técnico: ficha de la OT, sus acciones y la Agenda del día.
+
 ## 16. Inicio e informes
 
 **Inicio** (cada tarjeta según permiso, con props perezosas):
@@ -751,8 +774,8 @@ Cada paso cierra con la definición de terminado: tests de feature con casos 403
 | 0 | **Arranque del repo con Seguridad**: Laravel nuevo con versiones exactas, bases `st_pro` y `st_pro_test`, vhost `st-pro.test`, copia y depuración de Seguridad (sección 3), `roles.key`, `is_technician`, `DefaultRole`, `CLAUDE.md` y agentes de ST Pro, suite de Seguridad en verde | base-de-datos → backend → frontend-ux → qa | 2 |
 | 1 | Configuración del negocio y base modular (1.6: `Modules`, middleware `module:`, pantalla Módulos): `business_profile`, `settings`, logo, colorimetría y temas por usuario (4.2.1), `BusinessClock`, `BusinessDetails`, remitente de mails; versión, CHANGELOG y CI | base-de-datos → backend → frontend-ux → qa | 2 |
 | 2 | Clientes | base-de-datos → backend → frontend-ux → qa | 1 |
-| 3 | Equipos y catálogo con seeder | base-de-datos → backend → frontend-ux → qa | 1 |
-| 4 | OT, núcleo: ingreso, estados, asignación, diagnóstico, notas, contraseña, etiqueta, comprobante de ingreso (A4 y ticket térmico con QR), ruta `/ot/{number}`, `documents` | base-de-datos → backend → frontend-ux → seguridad → qa | 3 |
+| 3 | Equipos y catálogo con seeder, checklist de ingreso por tipo y fallas frecuentes | base-de-datos → backend → frontend-ux → qa | 1 |
+| 4 | OT, núcleo: ingreso, estados, asignación, diagnóstico, notas, contraseña, etiqueta, comprobante de ingreso (A4 y ticket térmico con QR), ruta `/ot/{number}`, checklist y fallas frecuentes en el ingreso, PWA (15.1), `documents` | base-de-datos → backend → frontend-ux → seguridad → qa | 3 |
 | 5 | Presupuestos, con PDF, IVA configurable, revisiones, ampliaciones y vencimiento | backend → frontend-ux → qa | 1,5 |
 | 6 | Cobros, entrega, garantía, comprobante de entrega y certificado | base-de-datos → backend → frontend-ux → seguridad → qa | 2 |
 | 7 | Avisos (bandeja y mail, `wa.me`), link público con decisión de presupuesto, comando `workshop:daily` | backend → frontend-ux → seguridad → qa | 1,5 |

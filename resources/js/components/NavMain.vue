@@ -29,6 +29,11 @@ const isActive = (item: NavItem): boolean => {
         return false;
     }
 
+    // The parent of a sub-menu is not highlighted when one of its sub-items is the current page.
+    if (item.children?.some((child) => isActiveUrl(page.url, child.href))) {
+        return false;
+    }
+
     const others = [...props.items, ...props.items.flatMap((other) => other.children ?? [])];
 
     return !others.some((other) => other !== item && other.href.length > item.href.length && isActiveUrl(page.url, other.href));

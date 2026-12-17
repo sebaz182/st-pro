@@ -27,4 +27,9 @@ return [
 
     'activity.view' => 'Ver el registro de actividad completo (auditoría de todo el sistema)',
 
+    'settings.business' => 'Editar los datos del negocio: logo, colores y temas',
+    'settings.workshop' => 'Editar los parámetros del taller y el catálogo de equipos',
+    'settings.agenda' => 'Editar el horario de atención, los días no laborables y los motivos de turno (módulo Agenda)',
+    'settings.modules' => 'Prender y apagar módulos',
+
 ];

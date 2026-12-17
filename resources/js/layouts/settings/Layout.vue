@@ -7,6 +7,8 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
+defineProps<{ wide?: boolean }>();
+
 const sidebarNavItems = computed<NavItem[]>(() => [
     {
         title: trans('ui.settings.nav.profile'),
@@ -49,8 +51,8 @@ const currentPath = computed(() => page.url.split('?')[0]);
 
             <Separator class="my-6 md:hidden" />
 
-            <div class="flex-1 md:max-w-2xl">
-                <section class="max-w-xl space-y-12">
+            <div class="min-w-0 flex-1" :class="wide ? 'md:max-w-3xl' : 'md:max-w-2xl'">
+                <section class="space-y-12" :class="wide ? 'max-w-3xl' : 'max-w-xl'">
                     <slot />
                 </section>
             </div>

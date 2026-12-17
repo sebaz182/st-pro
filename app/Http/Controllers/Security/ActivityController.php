@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Security;
 use App\Enums\ActivityEvent;
 use App\Enums\ActivityLog;
 use App\Http\Controllers\Controller;
+use App\Models\BusinessProfile;
 use App\Models\Role;
+use App\Models\Setting;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -33,6 +35,8 @@ class ActivityController extends Controller
     private const SUBJECT_TYPES = [
         'user' => User::class,
         'role' => Role::class,
+        'business_profile' => BusinessProfile::class,
+        'setting' => Setting::class,
     ];
 
     /**

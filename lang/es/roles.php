@@ -19,6 +19,7 @@ return [
         'users' => 'Usuarios',
         'roles' => 'Roles',
         'activity' => 'Registro de actividad',
+        'settings' => 'Configuración',
     ],
 
     // Names the default roles are created with (App\Enums\DefaultRole).

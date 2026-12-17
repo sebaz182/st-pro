@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\BusinessProfile;
 use App\Support\AppUrl;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Bus\Queueable;
@@ -41,7 +42,7 @@ class ResetPasswordNotification extends ResetPassword implements ShouldBeEncrypt
         $minutes = (int) config('auth.passwords.users.expire');
 
         return (new MailMessage)
-            ->subject(__('passwords.mail.subject', ['app' => config('app.name')]))
+            ->subject(__('passwords.mail.subject', ['app' => BusinessProfile::current()->name]))
             ->line(__('passwords.mail.intro'))
             ->action(__('passwords.mail.action'), $url)
             ->line(trans_choice('passwords.mail.expires', $minutes, ['count' => $minutes]))

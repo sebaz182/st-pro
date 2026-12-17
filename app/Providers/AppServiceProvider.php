@@ -2,11 +2,19 @@
 
 namespace App\Providers;
 
+use App\Enums\Module;
+use App\Enums\PermissionName;
+use App\Models\BusinessProfile;
 use App\Models\Role;
+use App\Models\Setting;
 use App\Models\User;
 use App\Policies\ActivityPolicy;
+use App\Policies\BusinessProfilePolicy;
+use App\Policies\ModulePolicy;
+use App\Support\AppSettings;
 use App\Support\Mail\MailSafety;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
@@ -26,7 +34,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // One instance per request or queued job (the worker drops scoped
+        // instances between jobs), so it never serves stale data.
+        $this->app->scoped(BusinessProfile::class, fn () => BusinessProfile::resolveCurrent());
+        $this->app->scoped(AppSettings::class);
     }
 
     /**
@@ -43,6 +54,8 @@ class AppServiceProvider extends ServiceProvider
             'user' => User::class,
             'role' => Role::class,
             'permission' => Permission::class,
+            'business_profile' => BusinessProfile::class,
+            'setting' => Setting::class,
         ]);
 
         // Minimum 8 characters; in production also mixed case, numbers and
@@ -92,6 +105,30 @@ class AppServiceProvider extends ServiceProvider
             Event::listen(MessageSending::class, [MailSafety::class, 'guard']);
         }
 
+        // Permissions of a switched-off module are denied even if a role still
+        // holds them (also for the administrator). The rest is spatie's own
+        // check (register_permission_check_method is off in config/permission.php
+        // so that this callback is the first and only Gate::before).
+        Gate::before(function (Authorizable $user, string $ability, array &$arguments = []) {
+            $permission = PermissionName::tryFrom($ability);
+
+            if ($permission !== null && ! $permission->isVisible()) {
+                return false;
+            }
+
+            if (is_string($arguments[0] ?? null) && ! class_exists($arguments[0])) {
+                $guard = array_shift($arguments);
+            }
+
+            if (method_exists($user, 'checkPermissionTo')) {
+                return $user->checkPermissionTo($ability, $guard ?? null) ?: null;
+            }
+
+            return null;
+        });
+
         Gate::policy(Activity::class, ActivityPolicy::class);
+        Gate::policy(BusinessProfile::class, BusinessProfilePolicy::class);
+        Gate::policy(Module::class, ModulePolicy::class);
     }
 }

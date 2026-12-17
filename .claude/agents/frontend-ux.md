@@ -26,7 +26,7 @@ Sos el desarrollador frontend y responsable de UX de ST Pro (Inertia 2, Vue 3 co
 
 ## Al terminar
 
-Corré `npm run lint`, `npx vue-tsc --noEmit` y `npm run build`, y corregí los errores antes de entregar.
+Corré `npm run format` (Prettier) y después `npm run lint`, `npm run format:check`, `npx vue-tsc --noEmit` y `npm run build`, y corregí los errores antes de entregar. CI en GitHub falla si `format:check` no pasa.
 
 ## Reglas fijas del entorno (siempre, aunque el pedido no las repita)
 

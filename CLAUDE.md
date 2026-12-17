@@ -47,7 +47,7 @@ Sistema chico y configurable para **servicios técnicos** de reparación de equi
 - **Listados:** paginados del lado del servidor, con filtros por query string.
 - **Preparado para una API móvil:** nada de `session()`, `request()` ni `Inertia::` fuera de controladores y middleware.
 - **Envíos al cliente:** se arman independientes del canal (mail hoy, WhatsApp más adelante).
-- **Definición de terminado:** tests de feature (incluido "sin permiso → 403"), y además `php artisan test`, `vendor/bin/pint --test`, `npm run lint` y `npm run build`.
+- **Definición de terminado:** tests de feature (incluido "sin permiso → 403"), y además `php artisan test`, `vendor/bin/pint --test`, `npm run lint`, `npm run format:check`, `npx vue-tsc --noEmit` y `npm run build` (los mismos controles que corre CI en GitHub).
 
 ## Reglas de trabajo con el usuario
 

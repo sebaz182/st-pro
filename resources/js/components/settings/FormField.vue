@@ -19,9 +19,7 @@ const describedBy = computed(
 
 <template>
     <div class="grid content-start gap-1.5">
-        <Label :for="id"
-            >{{ label }}<span v-if="required" class="text-destructive" aria-hidden="true"> *</span></Label
-        >
+        <Label :for="id">{{ label }}<span v-if="required" class="text-destructive" aria-hidden="true"> *</span></Label>
         <slot :described-by="describedBy" :invalid="!!error" />
         <p v-if="help" :id="`${id}-help`" class="text-xs text-muted-foreground">{{ help }}</p>
         <InputError :id="`${id}-error`" :message="error" />

@@ -109,7 +109,10 @@ function openClient(client: ClientSummary): void {
                 <div class="grid gap-1.5 sm:col-span-2 lg:col-span-1">
                     <Label for="filter-search">{{ $t('clients.index.search') }}</Label>
                     <div class="relative">
-                        <Search class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                        <Search
+                            class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                            aria-hidden="true"
+                        />
                         <Input
                             id="filter-search"
                             v-model="filters.q"
@@ -165,7 +168,10 @@ function openClient(client: ClientSummary): void {
                         <ul v-if="clients.data.length > 0" class="divide-y">
                             <li v-for="client in clients.data" :key="client.id" class="flex flex-col gap-1.5 p-4">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <Link :href="route('clients.show', client.id)" class="font-medium underline-offset-4 hover:underline focus-visible:underline">
+                                    <Link
+                                        :href="route('clients.show', client.id)"
+                                        class="font-medium underline-offset-4 hover:underline focus-visible:underline"
+                                    >
                                         {{ client.name }}
                                     </Link>
                                     <Badge variant="outline">{{ client.type_label }}</Badge>
@@ -216,14 +222,21 @@ function openClient(client: ClientSummary): void {
                             <TableRow v-for="client in clients.data" :key="client.id">
                                 <TableCell class="max-w-[18rem]">
                                     <div class="flex flex-wrap items-center gap-2">
-                                        <Link :href="route('clients.show', client.id)" class="truncate font-medium underline-offset-4 hover:underline focus-visible:underline">
+                                        <Link
+                                            :href="route('clients.show', client.id)"
+                                            class="truncate font-medium underline-offset-4 hover:underline focus-visible:underline"
+                                        >
                                             {{ client.name }}
                                         </Link>
                                         <Badge variant="outline">{{ client.type_label }}</Badge>
                                     </div>
                                 </TableCell>
                                 <TableCell class="whitespace-nowrap">
-                                    <a v-if="client.mobile_phone" :href="telHref(client.mobile_phone)" class="underline-offset-4 hover:underline focus-visible:underline">
+                                    <a
+                                        v-if="client.mobile_phone"
+                                        :href="telHref(client.mobile_phone)"
+                                        class="underline-offset-4 hover:underline focus-visible:underline"
+                                    >
                                         {{ client.mobile_phone }}
                                     </a>
                                     <span v-else class="text-sm text-muted-foreground">{{ $t('clients.index.no_contact') }}</span>

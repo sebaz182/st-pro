@@ -36,7 +36,10 @@ const brand = computed<ThemeVariables | null>(() =>
         </div>
 
         <ThemeMiniPanel v-else-if="brand" :variables="brand" :name="name" :logo-url="logoUrl" />
-        <div v-else class="flex h-full min-h-44 items-center justify-center rounded-md border border-dashed p-3 text-center text-xs text-muted-foreground">
+        <div
+            v-else
+            class="flex h-full min-h-44 items-center justify-center rounded-md border border-dashed p-3 text-center text-xs text-muted-foreground"
+        >
             {{ $t('settings.preview.company_off') }}
         </div>
     </div>

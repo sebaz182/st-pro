@@ -50,7 +50,7 @@ function select(choice: ThemeChoice): void {
                         <label
                             v-for="choice in themes"
                             :key="choice.value"
-                            class="group relative grid gap-2 rounded-lg border p-3 transition-colors has-[:checked]:border-primary has-[:checked]:ring-2 has-[:checked]:ring-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+                            class="group relative grid gap-2 rounded-lg border p-3 transition-colors has-[:checked]:border-primary has-[:checked]:ring-2 has-[:focus-visible]:ring-2 has-[:checked]:ring-primary has-[:focus-visible]:ring-ring"
                             :class="choice.available ? 'cursor-pointer hover:bg-muted/50' : 'cursor-not-allowed opacity-70'"
                         >
                             <input

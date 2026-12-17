@@ -65,11 +65,7 @@ export function useAppearance() {
         applyTheme(value, page.props.brand?.company_base ?? null);
         writeCookie(value);
 
-        router.put(
-            route('appearance.update'),
-            { theme: value },
-            { preserveScroll: true, preserveState: true, onFinish },
-        );
+        router.put(route('appearance.update'), { theme: value }, { preserveScroll: true, preserveState: true, onFinish });
     }
 
     return { theme, setTheme };

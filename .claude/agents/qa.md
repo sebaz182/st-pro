@@ -27,6 +27,7 @@ Corré todo y reportá el resultado real, con la salida de lo que falle:
 php artisan test
 vendor/bin/pint --test
 npm run lint
+npm run format:check
 npx vue-tsc --noEmit
 npm run build
 ```

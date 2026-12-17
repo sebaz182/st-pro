@@ -390,10 +390,18 @@ const hasDetails = computed(() => props.details.blocks.length > 0 || !!props.det
                                         />
                                     </template>
                                 </FormField>
-                                <FormField id="business-tax_condition" :label="$t('settings.business.fields.tax_condition')" :error="err('tax_condition')">
+                                <FormField
+                                    id="business-tax_condition"
+                                    :label="$t('settings.business.fields.tax_condition')"
+                                    :error="err('tax_condition')"
+                                >
                                     <template #default="{ describedBy, invalid }">
                                         <Select v-model="taxCondition">
-                                            <SelectTrigger id="business-tax_condition" :aria-invalid="invalid || undefined" :aria-describedby="describedBy">
+                                            <SelectTrigger
+                                                id="business-tax_condition"
+                                                :aria-invalid="invalid || undefined"
+                                                :aria-describedby="describedBy"
+                                            >
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -412,7 +420,7 @@ const hasDetails = computed(() => props.details.blocks.length > 0 || !!props.det
                             <h4 id="group-address" class="text-sm font-semibold">{{ $t('settings.business.groups.address') }}</h4>
                             <div class="grid gap-4 sm:grid-cols-2">
                                 <FormField
-                                     id="business-street"
+                                    id="business-street"
                                     :label="$t('settings.business.fields.street')"
                                     :error="err('street')"
                                     class="sm:col-span-2"
@@ -450,7 +458,11 @@ const hasDetails = computed(() => props.details.blocks.length > 0 || !!props.det
                                 <FormField id="business-province" :label="$t('settings.business.fields.province')" :error="err('province')">
                                     <template #default="{ describedBy, invalid }">
                                         <Select v-model="province">
-                                            <SelectTrigger id="business-province" :aria-invalid="invalid || undefined" :aria-describedby="describedBy">
+                                            <SelectTrigger
+                                                id="business-province"
+                                                :aria-invalid="invalid || undefined"
+                                                :aria-describedby="describedBy"
+                                            >
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -608,7 +620,9 @@ const hasDetails = computed(() => props.details.blocks.length > 0 || !!props.det
                                     <Label for="business-theme_enabled" id="group-company-theme" class="text-sm font-semibold">{{
                                         $t('settings.business.groups.company_theme')
                                     }}</Label>
-                                    <p id="company-theme-help" class="text-xs text-muted-foreground">{{ $t('settings.business.help.company_theme') }}</p>
+                                    <p id="company-theme-help" class="text-xs text-muted-foreground">
+                                        {{ $t('settings.business.help.company_theme') }}
+                                    </p>
                                 </div>
                                 <Switch
                                     id="business-theme_enabled"
@@ -703,7 +717,11 @@ const hasDetails = computed(() => props.details.blocks.length > 0 || !!props.det
                             >
                                 <template #default="{ describedBy, invalid }">
                                     <Select v-model="defaultTheme">
-                                        <SelectTrigger id="business-default_theme" :aria-invalid="invalid || undefined" :aria-describedby="describedBy">
+                                        <SelectTrigger
+                                            id="business-default_theme"
+                                            :aria-invalid="invalid || undefined"
+                                            :aria-describedby="describedBy"
+                                        >
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>

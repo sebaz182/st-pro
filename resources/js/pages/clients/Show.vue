@@ -44,7 +44,12 @@ const tabList = computed(() => {
 
     // The Agenda tab only exists while that module is switched on.
     if (props.tabs.appointments !== null) {
-        list.push({ key: 'appointments', label: trans('clients.tabs.appointments'), empty: trans('clients.tabs.appointments_empty'), tab: props.tabs.appointments });
+        list.push({
+            key: 'appointments',
+            label: trans('clients.tabs.appointments'),
+            empty: trans('clients.tabs.appointments_empty'),
+            tab: props.tabs.appointments,
+        });
     }
 
     return list;
@@ -103,7 +108,12 @@ function destroy(): void {
                             {{ $t('clients.show.history') }}
                         </Link>
                     </Button>
-                    <Button v-if="can.delete" variant="outline" class="text-destructive hover:text-destructive dark:text-red-400" @click="confirmOpen = true">
+                    <Button
+                        v-if="can.delete"
+                        variant="outline"
+                        class="text-destructive hover:text-destructive dark:text-red-400"
+                        @click="confirmOpen = true"
+                    >
                         <Trash2 aria-hidden="true" />
                         {{ $t('clients.show.delete') }}
                     </Button>
@@ -112,7 +122,9 @@ function destroy(): void {
 
             <div class="flex flex-wrap items-center gap-2 text-sm">
                 <Badge variant="secondary">{{ client.type_label }}</Badge>
-                <Badge v-if="open_work_orders_count > 0" variant="warning">{{ $t('clients.show.open_orders', { count: String(open_work_orders_count) }) }}</Badge>
+                <Badge v-if="open_work_orders_count > 0" variant="warning">{{
+                    $t('clients.show.open_orders', { count: String(open_work_orders_count) })
+                }}</Badge>
             </div>
 
             <div class="grid gap-4 md:grid-cols-2">
@@ -154,7 +166,9 @@ function destroy(): void {
                             <div>
                                 <dt class="text-muted-foreground">{{ $t('clients.show.email') }}</dt>
                                 <dd class="break-all">
-                                    <a v-if="client.email" :href="`mailto:${client.email}`" class="underline-offset-4 hover:underline">{{ client.email }}</a>
+                                    <a v-if="client.email" :href="`mailto:${client.email}`" class="underline-offset-4 hover:underline">{{
+                                        client.email
+                                    }}</a>
                                     <template v-else>{{ $t('clients.show.not_provided') }}</template>
                                 </dd>
                             </div>

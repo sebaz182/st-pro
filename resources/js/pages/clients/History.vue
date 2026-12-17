@@ -85,12 +85,16 @@ function eventVariant(event: string | null): 'success' | 'destructive' | 'second
                                     <dt class="font-medium">{{ change.label }}</dt>
                                     <dd class="flex flex-wrap items-center gap-2">
                                         <span class="sr-only">{{ $t('clients.history.before') }}:</span>
-                                        <span class="break-all rounded bg-red-50 px-1.5 py-0.5 text-red-800 line-through dark:bg-red-500/10 dark:text-red-300">
+                                        <span
+                                            class="break-all rounded bg-red-50 px-1.5 py-0.5 text-red-800 line-through dark:bg-red-500/10 dark:text-red-300"
+                                        >
                                             {{ display(change.old) }}
                                         </span>
                                         <ArrowRight class="size-4 text-muted-foreground" aria-hidden="true" />
                                         <span class="sr-only">{{ $t('clients.history.after') }}:</span>
-                                        <span class="break-all rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300">
+                                        <span
+                                            class="break-all rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300"
+                                        >
                                             {{ display(change.new) }}
                                         </span>
                                     </dd>

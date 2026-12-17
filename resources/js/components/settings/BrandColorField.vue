@@ -64,7 +64,12 @@ function onHex(value: string | number): void {
                 {{ $t('settings.color.clear') }}
             </Button>
         </div>
-        <div v-if="props.suggestions?.length && !disabled" class="flex flex-wrap items-center gap-1.5" role="group" :aria-label="$t('settings.color.suggested')">
+        <div
+            v-if="props.suggestions?.length && !disabled"
+            class="flex flex-wrap items-center gap-1.5"
+            role="group"
+            :aria-label="$t('settings.color.suggested')"
+        >
             <span class="text-xs text-muted-foreground">{{ $t('settings.color.suggested') }}:</span>
             <button
                 v-for="color in props.suggestions"

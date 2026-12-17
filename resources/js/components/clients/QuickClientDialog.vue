@@ -146,7 +146,13 @@ async function save(confirmDuplicate: boolean): Promise<void> {
 
 function useExisting(duplicate: ClientDuplicate): void {
     open.value = false;
-    emit('selected', { id: duplicate.id, name: duplicate.name, mobile_phone: duplicate.mobile_phone, email: duplicate.email, document: duplicate.document });
+    emit('selected', {
+        id: duplicate.id,
+        name: duplicate.name,
+        mobile_phone: duplicate.mobile_phone,
+        email: duplicate.email,
+        document: duplicate.document,
+    });
 }
 </script>
 
@@ -166,7 +172,12 @@ function useExisting(duplicate: ClientDuplicate): void {
                     </div>
                 </RadioGroup>
 
-                <FormField id="quick-name" :label="isBusiness ? $t('clients.form.name_business') : $t('clients.form.name_individual')" :error="errors.name" required>
+                <FormField
+                    id="quick-name"
+                    :label="isBusiness ? $t('clients.form.name_business') : $t('clients.form.name_individual')"
+                    :error="errors.name"
+                    required
+                >
                     <template #default="{ describedBy, invalid }">
                         <Input
                             id="quick-name"
@@ -249,7 +260,11 @@ function useExisting(duplicate: ClientDuplicate): void {
 
                 <p v-if="generalError" class="text-sm text-red-600 dark:text-red-500" role="alert">{{ generalError }}</p>
 
-                <section v-if="duplicates.length > 0" class="grid gap-3 rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-500/40 dark:bg-amber-500/10" role="alert">
+                <section
+                    v-if="duplicates.length > 0"
+                    class="grid gap-3 rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-500/40 dark:bg-amber-500/10"
+                    role="alert"
+                >
                     <div>
                         <h3 class="text-sm font-medium">{{ $t('clients.quick.duplicates_title') }}</h3>
                         <p class="text-sm text-muted-foreground">{{ $t('clients.quick.duplicates_description') }}</p>

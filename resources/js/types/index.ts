@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-vue-next';
 
+export * from './business';
 export * from './clients';
 export * from './pagination';
 export * from './security';
@@ -93,4 +94,3 @@ export interface Option<T = string> {
 export type User = AuthUser;
 
 export type BreadcrumbItemType = BreadcrumbItem;
-export * from './business';

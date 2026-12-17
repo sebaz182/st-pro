@@ -19,7 +19,11 @@ const emit = defineEmits<{
 
 <template>
     <ul class="grid max-h-64 gap-2 overflow-y-auto">
-        <li v-for="duplicate in duplicates" :key="duplicate.id" class="flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between">
+        <li
+            v-for="duplicate in duplicates"
+            :key="duplicate.id"
+            class="flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between"
+        >
             <div class="min-w-0 space-y-0.5 text-sm">
                 <a
                     :href="duplicate.url"

@@ -108,7 +108,12 @@ function loadAnyway(): void {
                     </div>
                 </RadioGroup>
 
-                <FormField id="name" :label="isBusiness ? $t('clients.form.name_business') : $t('clients.form.name_individual')" :error="form.errors.name" required>
+                <FormField
+                    id="name"
+                    :label="isBusiness ? $t('clients.form.name_business') : $t('clients.form.name_individual')"
+                    :error="form.errors.name"
+                    required
+                >
                     <template #default="{ describedBy, invalid }">
                         <Input
                             id="name"
@@ -139,7 +144,9 @@ function loadAnyway(): void {
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem :value="NONE">{{ $t('clients.form.document_type_none') }}</SelectItem>
-                            <SelectItem v-for="option in options.document_types" :key="option.value" :value="option.value">{{ option.label }}</SelectItem>
+                            <SelectItem v-for="option in options.document_types" :key="option.value" :value="option.value">{{
+                                option.label
+                            }}</SelectItem>
                         </SelectContent>
                     </Select>
                 </FormField>
@@ -172,7 +179,9 @@ function loadAnyway(): void {
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem v-for="option in options.tax_conditions" :key="option.value" :value="option.value">{{ option.label }}</SelectItem>
+                            <SelectItem v-for="option in options.tax_conditions" :key="option.value" :value="option.value">{{
+                                option.label
+                            }}</SelectItem>
                         </SelectContent>
                     </Select>
                 </FormField>
@@ -263,7 +272,13 @@ function loadAnyway(): void {
                     </template>
                 </FormField>
 
-                <FormField id="notes" :label="$t('clients.form.notes')" :error="form.errors.notes" :help="$t('clients.form.notes_help')" class="sm:col-span-2">
+                <FormField
+                    id="notes"
+                    :label="$t('clients.form.notes')"
+                    :error="form.errors.notes"
+                    :help="$t('clients.form.notes_help')"
+                    class="sm:col-span-2"
+                >
                     <template #default="{ describedBy, invalid }">
                         <Textarea
                             id="notes"

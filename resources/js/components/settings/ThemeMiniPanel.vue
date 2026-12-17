@@ -17,7 +17,10 @@ const style = computed(() => props.variables);
 </script>
 
 <template>
-    <div class="flex h-full min-h-44 overflow-hidden rounded-md border border-border bg-background text-[10px] leading-tight text-foreground" :style="style">
+    <div
+        class="flex h-full min-h-44 overflow-hidden rounded-md border border-border bg-background text-[10px] leading-tight text-foreground"
+        :style="style"
+    >
         <div class="flex w-1/3 shrink-0 flex-col gap-1.5 border-r border-sidebar-border bg-sidebar p-2 text-sidebar-foreground">
             <div class="flex items-center gap-1 font-semibold">
                 <img v-if="logoUrl" :src="logoUrl" alt="" class="size-4 object-contain" />
@@ -48,7 +51,9 @@ const style = computed(() => props.variables);
             <div class="rounded border border-destructive/50 bg-destructive/10 px-1.5 py-1 text-destructive">{{ $t('settings.preview.notice') }}</div>
 
             <!-- PDFs and mails are always printed on white, with the brand color. -->
-            <div class="mt-auto flex items-center gap-1 rounded border border-b-2 border-border border-b-primary bg-white px-1.5 py-1 text-neutral-900">
+            <div
+                class="mt-auto flex items-center gap-1 rounded border border-b-2 border-border border-b-primary bg-white px-1.5 py-1 text-neutral-900"
+            >
                 <img v-if="logoUrl" :src="logoUrl" alt="" class="size-4 object-contain" />
                 <span class="truncate font-semibold">{{ name }}</span>
                 <span class="ml-auto shrink-0 text-neutral-500">{{ $t('settings.preview.pdf') }}</span>

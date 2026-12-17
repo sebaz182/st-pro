@@ -91,7 +91,9 @@ function status(module: ModuleInfo): string {
                             <div class="flex items-start justify-between gap-3">
                                 <div class="grid gap-1.5">
                                     <CardTitle as="h2" class="text-lg">
-                                        <Label :for="`module-${module.key}`" class="cursor-pointer text-lg font-semibold leading-none">{{ module.label }}</Label>
+                                        <Label :for="`module-${module.key}`" class="cursor-pointer text-lg font-semibold leading-none">{{
+                                            module.label
+                                        }}</Label>
                                     </CardTitle>
                                     <div class="flex flex-wrap items-center gap-1.5">
                                         <Badge v-if="!module.available" variant="secondary">{{ $t('modules.coming_soon') }}</Badge>
@@ -111,7 +113,9 @@ function status(module: ModuleInfo): string {
                         <CardContent v-if="module.dependencies.length || module.blocked_reason" class="grid gap-2 text-sm">
                             <p v-if="module.dependencies.length" class="text-muted-foreground">
                                 {{ $t('settings.modules.requires') }}:
-                                <span class="font-medium text-foreground">{{ module.dependencies.map((dependency) => dependency.label).join(', ') }}</span>
+                                <span class="font-medium text-foreground">{{
+                                    module.dependencies.map((dependency) => dependency.label).join(', ')
+                                }}</span>
                             </p>
                             <p v-if="module.blocked_reason && module.available" class="flex items-start gap-1.5 text-amber-700 dark:text-amber-400">
                                 <Lock class="mt-0.5 size-4 shrink-0" aria-hidden="true" />

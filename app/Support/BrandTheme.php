@@ -96,16 +96,18 @@ final class BrandTheme
     }
 
     /**
-     * Contents of <style id="brand-theme">: ":root", ".dark" and ".theme-brand"
-     * blocks. It is CSS that comes from the server, so only values with the
-     * shape of a variable ("H S% L%") are printed, never free text.
+     * Contents of <style id="brand-theme">: "html:root", "html.dark" and
+     * "html.theme-brand" blocks. The "html" prefix gives them more weight than
+     * the ":root" and ".dark" of app.css, which loads after this block and
+     * would otherwise win the tie. It is CSS that comes from the server, so
+     * only values with the shape of a variable ("H S% L%") are printed.
      */
     public static function css(): string
     {
         $props = self::props();
         $css = '';
 
-        foreach ([':root' => $props['light'], '.dark' => $props['dark'], '.theme-brand' => $props['company']] as $selector => $variables) {
+        foreach (['html:root' => $props['light'], 'html.dark' => $props['dark'], 'html.theme-brand' => $props['company']] as $selector => $variables) {
             if ($variables !== null) {
                 $css .= $selector.'{'.self::declarations($variables).'}';
             }

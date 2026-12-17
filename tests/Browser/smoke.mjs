@@ -357,6 +357,25 @@ await step('apariencia: elegir cada tema', async () => {
         if (!expectations[value](classes)) {
             throw new Error(`El tema "${value}" no se aplicó (clases de <html>: ${classes.join(' ') || 'ninguna'})`);
         }
+
+        // The class is not enough: the business colors must win over the
+        // defaults of app.css. Compare the --primary the browser computes with
+        // the one of the business block for this theme (when there is one).
+        const selector = { light: 'html:root', dark: 'html.dark', brand: 'html.theme-brand' }[value];
+        const colors = await page.evaluate((blockSelector) => {
+            const css = document.getElementById('brand-theme')?.textContent ?? '';
+            const block = css.split('}').find((part) => part.startsWith(`${blockSelector}{`));
+            const expected = block?.match(/--primary:([^;]+)/)?.[1]?.trim() ?? null;
+            const computed = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+
+            return { expected, computed };
+        }, selector);
+
+        if (selector && colors.expected !== null && colors.expected !== colors.computed) {
+            throw new Error(
+                `El tema "${value}" no usa los colores del negocio: --primary es "${colors.computed}" y debería ser "${colors.expected}"`,
+            );
+        }
     }
 });
 

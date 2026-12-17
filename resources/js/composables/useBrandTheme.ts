@@ -10,12 +10,15 @@ function block(variables: ThemeVariables): string {
         .join('');
 }
 
-/** Same three blocks as app.blade.php: ":root", ".dark" and ".theme-brand". */
+/**
+ * Same three blocks as app.blade.php. The "html" prefix beats the ":root" and
+ * ".dark" of app.css, which would win a tie because it loads later.
+ */
 export function brandCss(brand: Brand): string {
     return [
-        [':root', brand.light],
-        ['.dark', brand.dark],
-        ['.theme-brand', brand.company],
+        ['html:root', brand.light],
+        ['html.dark', brand.dark],
+        ['html.theme-brand', brand.company],
     ]
         .map(([selector, variables]) => (variables ? `${selector}{${block(variables as ThemeVariables)}}` : ''))
         .join('');

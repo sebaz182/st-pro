@@ -202,23 +202,52 @@ Hay dos piezas, porque los datos son de dos tipos distintos.
 ### 4.2 Qué se porta de SAC-taller (como idea, con código nuevo)
 
 - **`LogoProcessor`**: PNG y JPG se recodifican con GD; los SVG se sanean con `enshrined/svg-sanitize` y se genera además una versión PNG. El logo se guarda en el disco privado y se sirve por ruta, con caché inmutable.
-- **`BrandColor`** (colorimetría del negocio, igual que SAC-taller, `docs/modulos/configuracion.md` sección 4.6 de ese repo): ver 4.2.1.
+- **`BrandColor`** y temas (colorimetría del negocio y tema por usuario): ver 4.2.1.
 - **`BusinessDetails`**: con la regla "lo que no está cargado no se imprime". La usan los PDF, los mails y el link público.
 - **`BusinessClock`**: "hoy" y límites de días en la zona del negocio.
 - **Remitente de mails**: el nombre es el del negocio y el Reply-To es su mail de contacto. La dirección SMTP queda en `.env`.
 
-#### 4.2.1 Colorimetría del negocio
+#### 4.2.1 Colorimetría y temas
 
-Cada servicio técnico elige el color de su marca y todo el sistema lo toma. Se porta el mecanismo de SAC-taller tal cual:
+Hay dos niveles: **la empresa define su identidad** (color de marca y un tema propio) y **cada usuario elige con qué tema trabaja**.
 
-- **Dato**: `business_profile.brand_color` (`#rrggbb`, minúsculas, nullable). Sin color, queda el tema neutro.
-- **Pantalla** (Configuración → Negocio, `settings.business`): componente `BrandColorField` con selector de color (`<input type="color">`), campo hexadecimal y muestra. Suma una fila de **colores sugeridos** para elegir con un clic, y una **vista previa en vivo** (botón, menú lateral y encabezado de PDF, en modo claro y oscuro) antes de guardar.
-- **Cálculo** (`App\Support\BrandColor`, clase pura con tests): a partir del hex genera las variables HSL de `app.css` para claro y oscuro (`--primary`, `--primary-foreground`, `--ring`, `--sidebar-primary`, `--sidebar-primary-foreground`, `--sidebar-ring`). Si el color no llega a contraste 3:1 contra el fondo, se oscurece (claro) o se aclara (oscuro) hasta llegar; el texto encima es blanco o casi negro, el de mejor contraste (objetivo 4.5:1). Así cualquier color que elija el cliente se lee bien.
-- **Dónde se aplica**:
-  - Interfaz: botones, links, foco, menú lateral, login. `app.blade.php` imprime un `<style id="brand-theme">` con las variables en la primera carga (sin parpadeo) y `useBrandTheme` lo actualiza en cada navegación de Inertia (con `textContent`, nunca `innerHTML`). Funciona en modo claro y oscuro.
-  - Mails: botón con la variante clara (`BrandColor::mailButton`).
-  - PDF (presupuesto, comprobantes, certificado) y link público: color en encabezado y detalles. El ticket térmico y la etiqueta son en blanco y negro.
-- **Junto con el color**: logo (4.2), favicon generado del logo y nombre del negocio en el título de la pestaña y el menú. El nombre del producto (`APP_NAME`) nunca se muestra al cliente final.
+**A. Temas que elige cada usuario**
+
+| Tema | Qué es |
+|---|---|
+| Claro | Fondos claros, con el color de marca de la empresa en botones, links, foco y menú |
+| Oscuro | Fondos oscuros, con el color de marca ajustado para modo oscuro |
+| Según el sistema | Claro u oscuro según el sistema operativo o el celular, y cambia solo |
+| **Tema de la empresa** | La paleta completa que definió la empresa (B). Solo aparece si la empresa lo activó |
+
+- Se guarda **por usuario en la base** (`users.theme`: `light`, `dark`, `system` o `brand`), así lo sigue en cualquier equipo, y además en una cookie para pintar la primera carga sin parpadeo.
+- Se cambia desde Mi perfil → Apariencia y desde un acceso rápido en el menú del usuario.
+- **Default de un usuario nuevo**: el tema de la empresa si está activo; si no, "Según el sistema". La empresa puede elegir otro default (`appearance.default_theme`).
+- Si la empresa desactiva su tema, quien lo tenía elegido pasa al default sin error.
+
+**B. Lo que define la empresa** (Configuración → Negocio → Apariencia, `settings.business`)
+
+1. **Color de marca** (`business_profile.brand_color`, `#rrggbb`, nullable): se usa en Claro, Oscuro y Según el sistema. Sin color, tema neutro.
+2. **Tema de la empresa** (`business_profile.theme`, json, nullable, y `theme_enabled`): una paleta a gusto, con colores propios:
+   - **Base**: clara u oscura (define el punto de partida del resto de las variables).
+   - **Colores editables**: principal (botones y links), secundario o acento, fondo de la página, fondo de tarjetas y paneles, fondo del menú lateral, y menú lateral activo.
+   - **Lo que no se edita a mano**: los colores de texto encima de cada fondo, los bordes y los estados (error, éxito, aviso). Se calculan solos para que **siempre se lea bien**, sin importar la combinación que elija la empresa.
+   - **Puntos de partida**: unas paletas sugeridas para arrancar (por ejemplo, Azul técnico, Verde, Naranja, Grafito y Bordó), que después se retocan.
+3. **Pantalla**: selector de color con campo hexadecimal y muestra para cada color, la fila de **colores sugeridos**, la **vista previa en vivo** de los cuatro temas (botón, menú lateral, tarjeta, tabla, aviso y encabezado de PDF) antes de guardar, y "Restablecer".
+
+**C. Cálculo** (`App\Support\BrandColor` y `App\Support\ThemePalette`, clases puras con tests; mecanismo portado de SAC-taller, `docs/modulos/configuracion.md` 4.6 de ese repo)
+
+- Del color de marca: variables HSL de `app.css` para claro y oscuro (`--primary`, `--primary-foreground`, `--ring`, `--sidebar-primary`, `--sidebar-primary-foreground`, `--sidebar-ring`). Si el color no llega a contraste 3:1 contra el fondo, se oscurece (claro) o se aclara (oscuro) hasta llegar.
+- Del tema de la empresa: el juego completo de variables (`--background`, `--foreground`, `--card`, `--popover`, `--primary`, `--secondary`, `--accent`, `--muted`, `--border`, `--input`, `--ring`, `--sidebar-*` y sus `*-foreground`).
+- **Texto encima de cualquier fondo**: blanco o casi negro, el de mejor contraste (objetivo 4.5:1). Los colores de error, éxito y aviso se ajustan al fondo para llegar a 3:1.
+- Validación al guardar: si una combinación queda por debajo de lo mínimo aun después del ajuste, se avisa en la pantalla y se guarda igual.
+
+**D. Cómo se aplica**
+
+- `app.blade.php` imprime `<style id="brand-theme">` con tres bloques: `:root` (claro con marca), `.dark` (oscuro con marca) y `.theme-brand` (tema de la empresa), y pone la clase del tema del usuario en `<html>` desde la cookie, **sin parpadeo**.
+- `useAppearance` (del starter kit) se amplía a los cuatro temas y sincroniza con el servidor. `useBrandTheme` actualiza las variables en cada navegación de Inertia, siempre con `textContent`, nunca `innerHTML`.
+- **Fuera del sistema**: los mails y los PDF usan siempre el **color de marca** sobre fondo blanco, para que se lean y se impriman bien. El link público usa el tema de la empresa si está activo y, si no, el color de marca. El ticket térmico y la etiqueta van en blanco y negro.
+- **Junto con los colores**: logo, favicon generado del logo y nombre del negocio en la pestaña y el menú. El nombre del producto (`APP_NAME`) nunca se muestra al cliente final.
 - Se corrige de paso `--sidebar-primary` en `.dark` de `app.css` si viene con comas (rompe la opacidad), como en SAC-taller.
 
 ### 4.3 Parámetros (`settings`)
@@ -247,12 +276,14 @@ Cada servicio técnico elige el color de su marca y todo el sistema lo toma. Se 
 | `workshop.status_texts.<estado>` | textos de `lang/es` | Texto al cliente por estado |
 | `messages.<plantilla>.enabled` / `.text` | true / texto de `lang/es` | Aviso activo y párrafo editable de cada aviso |
 | `modules.appointments` | true | Encender o apagar la Agenda |
+| `appearance.default_theme` | `brand` si está activo, si no `system` | Tema de los usuarios nuevos |
 
 ### 4.4 Pantallas
 
 Configuración con pestañas, cada una con su permiso:
 
-- **Negocio**: datos, logo, color y vista previa (`settings.business`).
+- **Negocio**: datos y logo (`settings.business`).
+- **Apariencia**: color de marca, tema de la empresa, tema por defecto y vista previa (`settings.business`).
 - **Avisos**: activar cada plantilla y editar su texto (`settings.business`).
 - **Taller**: parámetros, textos, numeración y etiqueta (`settings.workshop`).
 - **Equipos**: tipos, marcas, modelos y accesorios por tipo (`settings.workshop`).
@@ -676,7 +707,7 @@ Cada paso cierra con la definición de terminado: tests de feature con casos 403
 | # | Paso | Agentes | Sesiones |
 |---|---|---|---|
 | 0 | **Arranque del repo con Seguridad**: Laravel nuevo con versiones exactas, bases `st_pro` y `st_pro_test`, vhost `st-pro.test`, copia y depuración de Seguridad (sección 3), `roles.key`, `is_technician`, `DefaultRole`, `CLAUDE.md` y agentes de ST Pro, suite de Seguridad en verde | base-de-datos → backend → frontend-ux → qa | 2 |
-| 1 | Configuración del negocio: `business_profile`, `settings`, logo, colorimetría (4.2.1), `BusinessClock`, `BusinessDetails`, remitente de mails; versión, CHANGELOG y CI | base-de-datos → backend → frontend-ux → qa | 1,5 |
+| 1 | Configuración del negocio: `business_profile`, `settings`, logo, colorimetría y temas por usuario (4.2.1), `BusinessClock`, `BusinessDetails`, remitente de mails; versión, CHANGELOG y CI | base-de-datos → backend → frontend-ux → qa | 2 |
 | 2 | Clientes | base-de-datos → backend → frontend-ux → qa | 1 |
 | 3 | Equipos y catálogo con seeder | base-de-datos → backend → frontend-ux → qa | 1 |
 | 4 | OT, núcleo: ingreso, estados, asignación, diagnóstico, notas, contraseña, etiqueta, comprobante de ingreso (A4 y ticket térmico con QR), ruta `/ot/{number}`, `documents` | base-de-datos → backend → frontend-ux → seguridad → qa | 3 |
@@ -687,7 +718,7 @@ Cada paso cierra con la definición de terminado: tests de feature con casos 403
 | 9 | Inicio con checklist e informes mínimos | backend → frontend-ux → qa | 1 |
 | 10 | Instalador `stpro:install`, `new-instance.sh` (con preparación del servidor), `deploy.sh` y `deploy-all.sh`, respaldos, salud y alertas, `docs/instalacion.md` | backend → seguridad → qa | 1,5 |
 | 11 | Revisión de seguridad integral, prueba de navegador del circuito completo (turno → garantía) e instalación de prueba desde cero | seguridad → qa | 1 |
-| | **Total estimado** | | **≈ 19** |
+| | **Total estimado** | | **≈ 19,5** |
 
 Antes de cada paso de módulo, el `arquitecto` puede detallar el diseño en `docs/modulos/<modulo>.md` partiendo de este documento. Para ahorrar, en Clientes y Equipos alcanza con este documento.
 

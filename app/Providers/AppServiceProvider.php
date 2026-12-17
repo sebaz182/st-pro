@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Enums\Module;
 use App\Enums\PermissionName;
 use App\Models\BusinessProfile;
+use App\Models\Client;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
@@ -56,6 +57,7 @@ class AppServiceProvider extends ServiceProvider
             'permission' => Permission::class,
             'business_profile' => BusinessProfile::class,
             'setting' => Setting::class,
+            'client' => Client::class,
         ]);
 
         // Minimum 8 characters; in production also mixed case, numbers and

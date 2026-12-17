@@ -44,6 +44,12 @@ return [
             'updated' => 'Rol modificado',
             'deleted' => 'Rol eliminado',
         ],
+        'client' => [
+            'created' => 'Cliente creado',
+            'updated' => 'Cliente modificado',
+            'deleted' => 'Cliente eliminado',
+            'restored' => 'Cliente restaurado',
+        ],
     ],
 
     // Log names (activity_log.log_name).
@@ -51,6 +57,7 @@ return [
         'security' => 'Seguridad',
         'auth' => 'Autenticación',
         'settings' => 'Configuración',
+        'clients' => 'Clientes',
     ],
 
     'subjects' => [
@@ -58,6 +65,7 @@ return [
         'role' => 'Rol',
         'business_profile' => 'Datos del negocio',
         'setting' => 'Parámetro',
+        'client' => 'Cliente',
     ],
 
     'fields' => [

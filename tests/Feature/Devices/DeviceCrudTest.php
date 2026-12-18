@@ -175,7 +175,10 @@ test('la ficha del equipo con clients.view trae el link al cliente', function ()
             ->where('device.serial_number', $device->serial_number)
             ->where('client.url', route('clients.show', $this->client))
             ->where('client.name', $this->client->name)
-            ->where('work_orders', ['status' => 'pending', 'items' => []])
+            ->where('work_orders.status', 'ready')
+            ->where('work_orders.items', [])
+            ->where('work_orders.total', 0)
+            ->where('work_orders.create_url', route('work-orders.create', ['client' => $this->client->id, 'device' => $device->id]))
             ->where('can.update', true));
 });
 

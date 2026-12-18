@@ -56,7 +56,7 @@ test('la migración no repone un permiso que el administrador ya quitó cuando n
 test('la factory tiene un estado por cada estado de la OT', function (string $state, string $status) {
     $order = WorkOrder::factory()->{$state}()->create();
 
-    expect($order->fresh()->status)->toBe($status)
+    expect($order->fresh()->status->value)->toBe($status)
         ->and($order->client_id)->toBe($order->device->client_id);
 })->with([
     ['received', 'received'],
@@ -88,7 +88,7 @@ test('status y outcome no son asignables en masa', function () {
     $order = WorkOrder::factory()->create();
     $order->fill(['status' => 'delivered', 'outcome' => 'repaired', 'diagnosis_fee' => 99, 'public_token_hash' => 'x']);
 
-    expect($order->status)->toBe('received')->and($order->outcome)->toBeNull()
+    expect($order->status->value)->toBe('received')->and($order->outcome)->toBeNull()
         ->and((float) $order->diagnosis_fee)->toBe(0.0);
 });
 

@@ -3,9 +3,15 @@
 namespace App\Models;
 
 use App\Enums\ActivityLog;
+use App\Enums\DevicePasswordType;
+use App\Enums\DocumentKind;
+use App\Enums\WorkOrderOutcome;
+use App\Enums\WorkOrderStatus;
 use App\Models\Concerns\HasAuditColumns;
 use App\Support\AppSettings;
+use App\Support\BusinessClock;
 use Database\Factories\WorkOrderFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -55,13 +61,14 @@ class WorkOrder extends Model
     protected $hidden = ['device_password', 'pickup_code', 'public_token', 'public_token_hash'];
 
     /**
-     * Enum casts (status, outcome, device_password_type) are added with the enums.
-     *
      * @return array<string, string>
      */
     protected function casts(): array
     {
         return [
+            'status' => WorkOrderStatus::class,
+            'outcome' => WorkOrderOutcome::class,
+            'device_password_type' => DevicePasswordType::class,
             'status_changed_at' => 'datetime',
             'received_at' => 'datetime',
             'reported_faults' => 'array',
@@ -99,6 +106,16 @@ class WorkOrder extends Model
     {
         return Attribute::get(fn () => (string) AppSettings::instance()->get('numbering.work_order_prefix', 'OT-')
             .str_pad((string) $this->number, 6, '0', STR_PAD_LEFT));
+    }
+
+    /**
+     * Label of the work order in the activity log screen ("OT-000123").
+     *
+     * @return Attribute<string, never>
+     */
+    protected function name(): Attribute
+    {
+        return Attribute::get(fn () => $this->code);
     }
 
     /** @return BelongsTo<Client, $this> */
@@ -147,6 +164,151 @@ class WorkOrder extends Model
     public function documents(): MorphMany
     {
         return $this->morphMany(Document::class, 'documentable');
+    }
+
+    /**
+     * Latest document of a kind: "regenerating" adds a row and the last one is the valid one.
+     */
+    public function latestDocument(DocumentKind $kind): ?Document
+    {
+        return $this->documents()->where('type', $kind->value)->latest('id')->first();
+    }
+
+    // ---------------------------------------------------------------------
+    // Scopes
+    // ---------------------------------------------------------------------
+
+    /**
+     * @param  Builder<self>  $query
+     */
+    public function scopeOpen(Builder $query): void
+    {
+        $query->whereIn('status', WorkOrderStatus::valuesOf(WorkOrderStatus::openCases()));
+    }
+
+    /**
+     * Estimated date already past and the work order not ready yet.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeOverdue(Builder $query): void
+    {
+        $query->whereIn('status', WorkOrderStatus::valuesOf(WorkOrderStatus::overdueCandidates()))
+            ->whereNotNull('estimated_delivery_on')
+            ->where('estimated_delivery_on', '<', BusinessClock::today()->toDateString());
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     */
+    public function scopeForTechnician(Builder $query, User $technician): void
+    {
+        $query->where('technician_id', $technician->id);
+    }
+
+    /**
+     * Search by number ("OT-000123", "ot123", "123"), client (name, mobile,
+     * document, email) or device (serial or IMEI, brand, model).
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeSearch(Builder $query, string $term): void
+    {
+        $term = trim($term);
+
+        if ($term === '') {
+            return;
+        }
+
+        $number = self::numberFromTerm($term);
+
+        $query->where(function (Builder $q) use ($term, $number) {
+            if ($number !== null) {
+                $q->orWhere('number', $number);
+            }
+
+            $q->orWhereHas('client', fn (Builder $c) => $c->withTrashed()->search($term))
+                ->orWhereHas('device', fn (Builder $d) => $d->withTrashed()->search($term));
+        });
+    }
+
+    /**
+     * The number a search term stands for: "OT-000123", "ot123" or "123"; null if it is not one.
+     */
+    public static function numberFromTerm(string $term): ?int
+    {
+        $prefix = preg_quote(rtrim((string) AppSettings::instance()->get('numbering.work_order_prefix', 'OT-'), '-'), '/');
+
+        if (preg_match('/\A(?:(?:ot|'.$prefix.')[\s\-]*)?0*(\d{1,9})\z/i', trim($term), $match) !== 1) {
+            return null;
+        }
+
+        return (int) $match[1] ?: null;
+    }
+
+    // ---------------------------------------------------------------------
+    // State helpers
+    // ---------------------------------------------------------------------
+
+    public function isOpen(): bool
+    {
+        return $this->status?->isOpen() ?? false;
+    }
+
+    public function isFinal(): bool
+    {
+        return $this->status?->isFinal() ?? false;
+    }
+
+    /**
+     * Intake data can be edited: open and the client still exists (a work
+     * order of a deleted client is read only).
+     */
+    public function canBeEdited(): bool
+    {
+        return $this->isOpen() && ! $this->client?->trashed();
+    }
+
+    public function isOverdue(): bool
+    {
+        return $this->estimated_delivery_on !== null
+            && in_array($this->status, WorkOrderStatus::overdueCandidates(), true)
+            && $this->estimated_delivery_on->toDateString() < BusinessClock::today()->toDateString();
+    }
+
+    public function hasDevicePassword(): bool
+    {
+        return $this->device_password !== null;
+    }
+
+    /**
+     * What the user can do now: permission AND state. The server checks both
+     * again in each action.
+     *
+     * @return array<string, bool>
+     */
+    public function availableActions(User $user): array
+    {
+        $status = $this->status;
+        $editable = $this->canBeEdited();
+        $notReady = in_array($status, WorkOrderStatus::overdueCandidates(), true);
+        $diagnosing = in_array($status, [WorkOrderStatus::InDiagnosis, WorkOrderStatus::InRepair, WorkOrderStatus::WaitingParts], true);
+
+        return [
+            'update' => $editable && $user->can('update', $this),
+            'assign' => $editable && $user->can('assign', $this),
+            'start_diagnosis' => $editable && $status === WorkOrderStatus::Received && $user->can('diagnose', $this),
+            'save_diagnosis' => $editable && $diagnosing && $user->can('diagnose', $this),
+            'estimated_delivery' => $editable && $notReady && $user->can('diagnose', $this),
+            'pause' => $editable && $status === WorkOrderStatus::InRepair && $user->can('diagnose', $this),
+            'resume' => $editable && $status === WorkOrderStatus::WaitingParts && $user->can('diagnose', $this),
+            'mark_ready' => $editable && $diagnosing && $user->can('diagnose', $this),
+            'withdraw' => $editable && in_array($status, [WorkOrderStatus::Received, WorkOrderStatus::InDiagnosis, WorkOrderStatus::AwaitingApproval], true) && $user->can('decide', $this),
+            'cancel' => $editable && in_array($status, [WorkOrderStatus::Received, WorkOrderStatus::InDiagnosis], true) && $user->can('cancel', $this),
+            'view_password' => $this->hasDevicePassword() && $user->can('viewPassword', $this),
+            'history' => $user->can('history', $this),
+            'add_note' => $user->can('update', $this),
+        ];
     }
 
     public function getActivitylogOptions(): LogOptions

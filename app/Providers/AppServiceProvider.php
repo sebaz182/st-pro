@@ -23,6 +23,8 @@ use App\Policies\ClientPolicy;
 use App\Policies\DeviceCatalogPolicy;
 use App\Policies\DevicePolicy;
 use App\Policies\ModulePolicy;
+use App\Policies\WorkOrderNotePolicy;
+use App\Policies\WorkOrderPolicy;
 use App\Support\AppSettings;
 use App\Support\DestructiveCommandGuard;
 use App\Support\Mail\MailSafety;
@@ -157,6 +159,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Client::class, ClientPolicy::class);
         Gate::policy(Module::class, ModulePolicy::class);
         Gate::policy(Device::class, DevicePolicy::class);
+        Gate::policy(WorkOrder::class, WorkOrderPolicy::class);
+        Gate::policy(WorkOrderNote::class, WorkOrderNotePolicy::class);
         foreach ([DeviceType::class, DeviceBrand::class, DeviceModel::class, CommonFault::class] as $catalogModel) {
             Gate::policy($catalogModel, DeviceCatalogPolicy::class);
         }

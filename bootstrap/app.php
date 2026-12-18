@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\StaleWorkOrderException;
 use App\Http\Middleware\EnsureModuleIsEnabled;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -10,6 +11,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Middleware\TrustProxies as FrameworkTrustProxies;
+use Illuminate\Http\Request;
 use Illuminate\Support\Env;
 
 // .env values are read into $_ENV/$_SERVER only, never putenv(): the process
@@ -55,4 +57,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // validation fails. Inertia forms keep their own state, so nothing
         // reads them back.
         $exceptions->dontFlash(['current_password', 'password', 'password_confirmation']);
+
+        // The work order changed under the user's feet: 409 for JSON, back with a message otherwise.
+        $exceptions->render(function (StaleWorkOrderException $e, Request $request) {
+            if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+                return response()->json(['message' => $e->getMessage()], 409);
+            }
+
+            return back()->with('error', $e->getMessage());
+        });
     })->create();

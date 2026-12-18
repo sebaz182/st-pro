@@ -27,6 +27,8 @@ return [
         'login' => 'Inicio de sesión',
         'logout' => 'Cierre de sesión',
         'login_failed' => 'Inicio de sesión fallido',
+        'password_viewed' => 'Contraseña del equipo vista',
+        'estimated_delivery_changed' => 'Fecha tentativa de entrega cambiada',
     ],
 
     // Full sentence per subject type and event; falls back to "events".
@@ -76,6 +78,17 @@ return [
             'updated' => 'Falla frecuente modificada',
             'deleted' => 'Falla frecuente eliminada',
         ],
+        'work_order' => [
+            'created' => 'Orden de trabajo ingresada',
+            'updated' => 'Orden de trabajo modificada',
+            'password_viewed' => 'Se vio la contraseña del equipo',
+            'estimated_delivery_changed' => 'Fecha tentativa de entrega cambiada',
+        ],
+        'work_order_note' => [
+            'created' => 'Nota interna creada',
+            'updated' => 'Nota interna modificada',
+            'deleted' => 'Nota interna eliminada',
+        ],
     ],
 
     // Log names (activity_log.log_name).
@@ -98,6 +111,8 @@ return [
         'device_model' => 'Modelo',
         'device' => 'Equipo',
         'common_fault' => 'Falla frecuente',
+        'work_order' => 'Orden de trabajo',
+        'work_order_note' => 'Nota de orden de trabajo',
     ],
 
     'fields' => [
@@ -127,6 +142,27 @@ return [
         'device_model_id' => 'Modelo',
         'variant' => 'Variante',
         'serial_number' => 'Número de serie o IMEI',
+        'number' => 'Número',
+        'technician_id' => 'Técnico',
+        'status' => 'Estado',
+        'outcome' => 'Resultado',
+        'brought_by_name' => 'Quién trae el equipo',
+        'brought_by_phone' => 'Teléfono de quien trae el equipo',
+        'problem_description' => 'Falla declarada',
+        'reported_faults' => 'Fallas elegidas',
+        'accessories' => 'Accesorios',
+        'accessories_other' => 'Otros accesorios',
+        'physical_condition' => 'Estado físico',
+        'data_backup_authorized' => 'Respaldo autorizado',
+        'device_password_type' => 'Tipo de bloqueo',
+        'diagnosis_fee' => 'Monto del diagnóstico',
+        'diagnosis_fee_note' => 'Motivo del monto',
+        'diagnosis' => 'Diagnóstico',
+        'estimated_delivery_on' => 'Fecha tentativa de entrega',
+        'work_performed' => 'Trabajo realizado',
+        'cancel_reason' => 'Motivo de la anulación',
+        'notify_client' => 'Avisar al cliente',
+        'body' => 'Nota',
     ],
 
     'context' => [

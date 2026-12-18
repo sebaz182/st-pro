@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\DocumentKind;
 use Database\Factories\DocumentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -27,7 +28,7 @@ class Document extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['snapshot' => 'array', 'size' => 'integer'];
+        return ['type' => DocumentKind::class, 'snapshot' => 'array', 'size' => 'integer'];
     }
 
     protected static function booted(): void

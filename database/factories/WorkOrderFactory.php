@@ -2,6 +2,9 @@
 
 namespace Database\Factories;
 
+use App\Enums\DevicePasswordType;
+use App\Enums\WorkOrderOutcome;
+use App\Enums\WorkOrderStatus;
 use App\Models\Client;
 use App\Models\Device;
 use App\Models\User;
@@ -35,7 +38,7 @@ class WorkOrderFactory extends Factory
             'client_id' => Client::factory(),
             'device_id' => fn (array $attrs) => Device::factory()->forClient(Client::findOrFail($attrs['client_id']))->create()->id,
             'technician_id' => null,
-            'status' => 'received',
+            'status' => WorkOrderStatus::Received,
             'outcome' => null,
             'status_changed_at' => $received,
             'received_at' => $received,
@@ -96,7 +99,7 @@ class WorkOrderFactory extends Factory
         return $this->state(fn () => ['technician_id' => $technician?->id ?? User::factory()->technician()]);
     }
 
-    public function withDevicePassword(string $type = 'pin', string $value = '1234'): static
+    public function withDevicePassword(DevicePasswordType|string $type = DevicePasswordType::Pin, string $value = '1234'): static
     {
         return $this->state(fn () => ['device_password' => $value, 'device_password_type' => $type]);
     }
@@ -119,19 +122,19 @@ class WorkOrderFactory extends Factory
 
     public function received(): static
     {
-        return $this->inStatus('received');
+        return $this->inStatus(WorkOrderStatus::Received);
     }
 
     public function inDiagnosis(): static
     {
-        return $this->inStatus('in_diagnosis', [
+        return $this->inStatus(WorkOrderStatus::InDiagnosis, [
             'technician_id' => User::factory()->technician(),
         ]);
     }
 
     public function awaitingApproval(): static
     {
-        return $this->inStatus('awaiting_approval', [
+        return $this->inStatus(WorkOrderStatus::AwaitingApproval, [
             'technician_id' => User::factory()->technician(),
             'diagnosis' => 'Placa de carga dañada. Se recomienda reemplazo del conector.',
             'diagnosed_at' => now()->subDay(),
@@ -141,7 +144,7 @@ class WorkOrderFactory extends Factory
 
     public function inRepair(): static
     {
-        return $this->inStatus('in_repair', [
+        return $this->inStatus(WorkOrderStatus::InRepair, [
             'technician_id' => User::factory()->technician(),
             'diagnosis' => 'Conector de carga dañado.',
             'diagnosed_at' => now()->subDays(2),
@@ -151,7 +154,7 @@ class WorkOrderFactory extends Factory
 
     public function waitingParts(): static
     {
-        return $this->inStatus('waiting_parts', [
+        return $this->inStatus(WorkOrderStatus::WaitingParts, [
             'technician_id' => User::factory()->technician(),
             'diagnosis' => 'Pantalla rota, se pidió el repuesto.',
             'diagnosed_at' => now()->subDays(3),
@@ -159,9 +162,9 @@ class WorkOrderFactory extends Factory
         ]);
     }
 
-    public function readyForPickup(string $outcome = 'repaired'): static
+    public function readyForPickup(WorkOrderOutcome|string $outcome = WorkOrderOutcome::Repaired): static
     {
-        return $this->inStatus('ready_for_pickup', [
+        return $this->inStatus(WorkOrderStatus::ReadyForPickup, [
             'outcome' => $outcome,
             'technician_id' => User::factory()->technician(),
             'diagnosis' => 'Conector de carga dañado.',
@@ -173,8 +176,8 @@ class WorkOrderFactory extends Factory
 
     public function delivered(): static
     {
-        return $this->inStatus('delivered', [
-            'outcome' => 'repaired',
+        return $this->inStatus(WorkOrderStatus::Delivered, [
+            'outcome' => WorkOrderOutcome::Repaired,
             'technician_id' => User::factory()->technician(),
             'diagnosis' => 'Conector de carga dañado.',
             'diagnosed_at' => now()->subDays(5),
@@ -186,8 +189,8 @@ class WorkOrderFactory extends Factory
 
     public function abandoned(): static
     {
-        return $this->inStatus('abandoned', [
-            'outcome' => 'repaired',
+        return $this->inStatus(WorkOrderStatus::Abandoned, [
+            'outcome' => WorkOrderOutcome::Repaired,
             'diagnosis' => 'Conector de carga dañado.',
             'diagnosed_at' => now()->subDays(100),
             'work_performed' => 'Se reemplazó el conector de carga.',
@@ -198,7 +201,7 @@ class WorkOrderFactory extends Factory
 
     public function cancelled(string $reason = 'El cliente se arrepintió del ingreso.'): static
     {
-        return $this->inStatus('cancelled', [
+        return $this->inStatus(WorkOrderStatus::Cancelled, [
             'cancelled_at' => now(),
             'cancelled_by' => User::factory(),
             'cancel_reason' => $reason,
@@ -209,7 +212,7 @@ class WorkOrderFactory extends Factory
     /**
      * @param  array<string, mixed>  $extra
      */
-    private function inStatus(string $status, array $extra = []): static
+    private function inStatus(WorkOrderStatus $status, array $extra = []): static
     {
         return $this->state(fn () => ['status' => $status, 'status_changed_at' => now(), ...$extra]);
     }

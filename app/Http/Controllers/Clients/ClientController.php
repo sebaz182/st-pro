@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Clients;
 use App\Actions\Clients\CreateClient;
 use App\Actions\Clients\DeleteClient;
 use App\Actions\Clients\UpdateClient;
+use App\Actions\WorkOrders\BuildWorkOrdersTab;
 use App\Enums\ClientType;
 use App\Enums\DocumentType;
 use App\Enums\Module;
@@ -110,15 +111,15 @@ class ClientController extends Controller
         ]], 201);
     }
 
-    public function show(Request $request, Client $client): Response
+    public function show(Request $request, Client $client, BuildWorkOrdersTab $workOrdersTab): Response
     {
         $this->authorize('view', $client);
 
         $actor = $request->user();
         $client->load(['creator:id,name', 'updater:id,name']);
 
-        // Steps 3 to 5 and the Agenda module fill these tabs. Until then they
-        // are empty ("pending") so the screen keeps its final structure.
+        // Quotes (Step 5) and the Agenda module fill the other tabs. Until
+        // then they are empty ("pending") so the screen keeps its final structure.
         $pending = ['status' => 'pending', 'items' => []];
 
         return Inertia::render('clients/Show', [
@@ -137,7 +138,7 @@ class ClientController extends Controller
             'tel_url' => $this->telUrl($client),
             'tabs' => [
                 'equipment' => $this->equipmentTab($client, $actor),
-                'work_orders' => $pending,
+                'work_orders' => $workOrdersTab->handle($client->workOrders(), $actor, route('work-orders.create', ['client' => $client->id])),
                 'appointments' => Modules::enabled(Module::Agenda) ? $pending : null,
             ],
             'open_work_orders_count' => $client->openWorkOrdersCount(),

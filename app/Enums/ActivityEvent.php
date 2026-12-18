@@ -27,6 +27,10 @@ enum ActivityEvent: string
     case PasswordChanged = 'password_changed';
     case AccessRecovered = 'access_recovered';
 
+    // Work orders (workshop log).
+    case PasswordViewed = 'password_viewed';
+    case EstimatedDeliveryChanged = 'estimated_delivery_changed';
+
     case Login = 'login';
     case Logout = 'logout';
     case LoginFailed = 'login_failed';
@@ -34,13 +38,14 @@ enum ActivityEvent: string
     /**
      * Log of the events written explicitly: authentication events go to
      * "auth", everything else (security module, SecurityActivity) to
-     * "security". Model events (created, updated, deleted, restored) are
+     * "security", and the ones of the work orders to "workshop". Model events (created, updated, deleted, restored) are
      * written by LogsActivity to the log of each model (useLogName), not here.
      */
     public function log(): ActivityLog
     {
         return match ($this) {
             self::Login, self::Logout, self::LoginFailed => ActivityLog::Auth,
+            self::PasswordViewed, self::EstimatedDeliveryChanged => ActivityLog::Workshop,
             default => ActivityLog::Security,
         };
     }

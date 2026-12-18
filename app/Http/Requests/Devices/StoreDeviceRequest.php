@@ -52,7 +52,7 @@ class StoreDeviceRequest extends FormRequest
         return is_scalar($id) && ctype_digit((string) $id) ? DeviceType::query()->find((int) $id) : null;
     }
 
-    protected function prepareForValidation(): void
+    public function prepareForValidation(): void
     {
         $merge = [];
 
@@ -190,7 +190,9 @@ class StoreDeviceRequest extends FormRequest
 
         // Inertia errors are plain strings: the list travels in the flash
         // (the controller of the form sends it as the "duplicates" prop).
-        $this->session()->flash('duplicates', $this->duplicates);
+        if ($this->hasSession()) {
+            $this->session()->flash('duplicates', $this->duplicates);
+        }
 
         throw (new ValidationException($validator))
             ->errorBag($this->errorBag)

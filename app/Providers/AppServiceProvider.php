@@ -11,9 +11,12 @@ use App\Models\Device;
 use App\Models\DeviceBrand;
 use App\Models\DeviceModel;
 use App\Models\DeviceType;
+use App\Models\Document;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
+use App\Models\WorkOrder;
+use App\Models\WorkOrderNote;
 use App\Policies\ActivityPolicy;
 use App\Policies\BusinessProfilePolicy;
 use App\Policies\ClientPolicy;
@@ -75,6 +78,9 @@ class AppServiceProvider extends ServiceProvider
             'device_model' => DeviceModel::class,
             'device' => Device::class,
             'common_fault' => CommonFault::class,
+            'work_order' => WorkOrder::class,
+            'work_order_note' => WorkOrderNote::class,
+            'document' => Document::class,
         ]);
 
         // Minimum 8 characters; in production also mixed case, numbers and

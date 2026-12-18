@@ -157,6 +157,12 @@ class Client extends Model
         $query->where('type', $type instanceof ClientType ? $type->value : $type);
     }
 
+    /** @return HasMany<WorkOrder, $this> */
+    public function workOrders(): HasMany
+    {
+        return $this->hasMany(WorkOrder::class);
+    }
+
     /** @return HasMany<Device, $this> */
     public function devices(): HasMany
     {

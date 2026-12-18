@@ -22,10 +22,10 @@ test('todo permiso declara sus roles por defecto e incluye al Administrador', fu
         ->and(array_values(array_unique($roles, SORT_REGULAR)))->toBe($roles);
 })->with(PermissionName::cases());
 
-test('Recepción recibe clientes y el núcleo de órdenes de trabajo; el Técnico solo ver y editar equipos y órdenes', function () {
+test('Recepción recibe clientes y el núcleo de órdenes de trabajo; el Técnico ver, editar y trabajar las órdenes', function () {
     expect(PermissionName::forDefaultRole(DefaultRole::Admin))->toBe(PermissionName::cases())
-        ->and(PermissionName::forDefaultRole(DefaultRole::Reception))->toBe([PermissionName::ClientsView, PermissionName::ClientsCreate, PermissionName::ClientsUpdate, PermissionName::WorkOrdersView, PermissionName::WorkOrdersCreate, PermissionName::WorkOrdersUpdate])
-        ->and(PermissionName::forDefaultRole(DefaultRole::Technician))->toBe([PermissionName::WorkOrdersView, PermissionName::WorkOrdersUpdate]);
+        ->and(PermissionName::forDefaultRole(DefaultRole::Reception))->toBe([PermissionName::ClientsView, PermissionName::ClientsCreate, PermissionName::ClientsUpdate, PermissionName::WorkOrdersView, PermissionName::WorkOrdersCreate, PermissionName::WorkOrdersUpdate, PermissionName::WorkOrdersAssign, PermissionName::WorkOrdersDecide, PermissionName::WorkOrdersCancel])
+        ->and(PermissionName::forDefaultRole(DefaultRole::Technician))->toBe([PermissionName::WorkOrdersView, PermissionName::WorkOrdersUpdate, PermissionName::WorkOrdersDiagnose, PermissionName::WorkOrdersDecide, PermissionName::WorkOrdersViewPassword, PermissionName::WorkOrdersHistory]);
 });
 
 test('cada rol por defecto tiene su nombre en español', function (DefaultRole $role) {

@@ -41,5 +41,12 @@ return [
     'work_orders.view' => 'Ver el listado y la ficha de las órdenes de trabajo y de los equipos',
     'work_orders.create' => 'Cargar equipos nuevos e ingresar órdenes de trabajo',
     'work_orders.update' => 'Editar los datos de los equipos y de las órdenes de trabajo',
+    'work_orders.assign' => 'Asignar o reasignar el técnico de una orden de trabajo',
+    'work_orders.diagnose' => 'Tomar órdenes, cargar el diagnóstico y marcarlas como listas',
+    'work_orders.decide' => 'Registrar el retiro del equipo sin reparar',
+    'work_orders.cancel' => 'Anular órdenes de trabajo',
+    'work_orders.view_password' => 'Ver la contraseña o el patrón de desbloqueo del equipo',
+    'work_orders.history' => 'Ver el historial de cambios de las órdenes de trabajo',
+    'work_orders.notes_all' => 'Editar y borrar las notas internas de otros usuarios',
 
 ];

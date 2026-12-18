@@ -7,6 +7,7 @@ use App\Actions\Quotes\DiscardQuoteDraft;
 use App\Actions\Quotes\SaveQuoteDraft;
 use App\Enums\QuoteDecisionChannel;
 use App\Enums\QuoteLineKind;
+use App\Enums\QuoteStatus;
 use App\Enums\VatMode;
 use App\Http\Concerns\PresentsQuotes;
 use App\Http\Controllers\Controller;
@@ -14,7 +15,9 @@ use App\Http\Requests\Quotes\SaveQuoteDraftRequest;
 use App\Models\Quote;
 use App\Models\WorkOrder;
 use App\Support\AppSettings;
+use App\Support\AppUrl;
 use App\Support\BusinessClock;
+use App\Support\WorkshopSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -50,7 +53,7 @@ class WorkOrderQuoteController extends Controller
         }
 
         $quote->load(['lines', 'sentBy:id,name', 'decidedBy:id,name']);
-        $workOrder->load('client:id,name,deleted_at');
+        $workOrder->load(['client:id,name,deleted_at', 'device']);
 
         return Inertia::render('work-orders/quotes/Show', [
             'work_order' => $this->summary($workOrder),
@@ -62,6 +65,8 @@ class WorkOrderQuoteController extends Controller
                 'accept' => route('work-orders.quotes.accept', [$workOrder, $quote]),
                 'reject' => route('work-orders.quotes.reject', [$workOrder, $quote]),
                 'revise' => route('work-orders.quotes.revise', [$workOrder, $quote]),
+                // Only while the client can still answer: sent and not expired (the token is never a prop on its own).
+                'public_link' => $quote->status === QuoteStatus::Sent && ! $quote->isEffectivelyExpired() && $workOrder->public_token ? AppUrl::route('public-status.show', ['token' => $workOrder->public_token]) : null,
                 'pdf' => route('work-orders.quotes.pdf', [$workOrder, $quote]),
                 'pdf_download' => route('work-orders.quotes.pdf', [$workOrder, $quote, 'download' => 1]),
             ],
@@ -77,6 +82,7 @@ class WorkOrderQuoteController extends Controller
         }
 
         $quote->load('lines');
+        $workOrder->loadMissing(['client:id,name,deleted_at', 'device']);
         $settings = AppSettings::instance();
         $today = BusinessClock::today();
 
@@ -99,6 +105,9 @@ class WorkOrderQuoteController extends Controller
                 'valid_until' => $today->addDays(max(1, (int) $settings->get('workshop.quote_validity_days', 15)))->toDateString(),
                 'max_valid_until' => $today->addDays(90)->toDateString(),
                 'estimated_delivery_on' => $workOrder->estimated_delivery_on?->toDateString(),
+                // What the settings say today (a draft keeps the mode it was created with: the screen warns if they differ).
+                'vat_mode' => WorkshopSettings::values()['vat_mode'],
+                'vat_rate' => WorkshopSettings::values()['vat_rate'],
             ],
             'urls' => [
                 'back' => route('work-orders.show', $workOrder),
@@ -137,6 +146,7 @@ class WorkOrderQuoteController extends Controller
             'status' => $order->status->value,
             'status_label' => $order->status->label(),
             'client' => $order->client?->name,
+            'device' => $order->device?->name,
             'url' => route('work-orders.show', $order),
         ];
     }

@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -19,6 +21,10 @@ const props = defineProps<{
     settings: WorkshopSettingsData;
     min_next_number: number;
     default_terms: string;
+    default_prices_text: string;
+    vat_modes: { value: string; label: string }[];
+    vat_rates: string[];
+    quote_limits: { validity_days: [number, number] };
     label_limits: { width: [number, number]; height: [number, number] };
     can: { update: boolean };
 }>();
@@ -35,11 +41,20 @@ const form = useForm({
     pickup_code_enabled: props.settings.pickup_code_enabled,
     intake_terms: props.settings.intake_terms ?? '',
     pickup_info: props.settings.pickup_info ?? '',
+    quote_prefix: props.settings.quote_prefix,
+    diagnosis_fee_deductible: props.settings.diagnosis_fee_deductible,
+    quote_validity_days: String(props.settings.quote_validity_days),
+    vat_mode: props.settings.vat_mode as string,
+    vat_rate: props.settings.vat_rate,
+    prices_text: props.settings.prices_text ?? '',
+    public_quote_decision: props.settings.public_quote_decision,
 });
 
 const readOnly = computed(() => !props.can.update);
 
 const nextCode = computed(() => `${form.work_order_prefix}${form.work_order_start}`);
+
+const quoteCode = computed(() => `${form.quote_prefix}0001`);
 
 const lastNumber = computed(() => props.min_next_number - 1);
 
@@ -153,6 +168,149 @@ function submit(): void {
                                 @update:checked="(value: boolean) => (form.intake_checklist_required = value)"
                             />
                         </div>
+
+                        <div class="flex items-start justify-between gap-4 rounded-md border p-3">
+                            <div class="grid gap-0.5">
+                                <Label for="workshop-deductible">{{ $t('work_orders.workshop.deductible') }}</Label>
+                                <p id="workshop-deductible-help" class="text-xs text-muted-foreground">
+                                    {{ $t('work_orders.workshop.deductible_help') }}
+                                </p>
+                            </div>
+                            <Switch
+                                id="workshop-deductible"
+                                :checked="form.diagnosis_fee_deductible"
+                                aria-describedby="workshop-deductible-help"
+                                @update:checked="(value: boolean) => (form.diagnosis_fee_deductible = value)"
+                            />
+                        </div>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle as="h2">{{ $t('work_orders.workshop.section_quotes') }}</CardTitle>
+                        <CardDescription>{{ $t('work_orders.workshop.section_quotes_description') }}</CardDescription>
+                    </CardHeader>
+                    <CardContent class="grid gap-4">
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <FormField
+                                id="workshop-quote-prefix"
+                                :label="$t('work_orders.workshop.quote_prefix')"
+                                :help="$t('work_orders.workshop.quote_prefix_help')"
+                                :error="form.errors.quote_prefix"
+                            >
+                                <template #default="{ describedBy, invalid }">
+                                    <Input
+                                        id="workshop-quote-prefix"
+                                        v-model="form.quote_prefix"
+                                        maxlength="10"
+                                        autocomplete="off"
+                                        :aria-invalid="invalid ? 'true' : undefined"
+                                        :aria-describedby="describedBy"
+                                    />
+                                </template>
+                            </FormField>
+                            <FormField
+                                id="workshop-quote-validity"
+                                :label="$t('work_orders.workshop.quote_validity')"
+                                :help="
+                                    $t('work_orders.workshop.quote_validity_help', {
+                                        min: String(quote_limits.validity_days[0]),
+                                        max: String(quote_limits.validity_days[1]),
+                                    })
+                                "
+                                :error="form.errors.quote_validity_days"
+                            >
+                                <template #default="{ describedBy, invalid }">
+                                    <Input
+                                        id="workshop-quote-validity"
+                                        v-model="form.quote_validity_days"
+                                        type="number"
+                                        inputmode="numeric"
+                                        :min="quote_limits.validity_days[0]"
+                                        :max="quote_limits.validity_days[1]"
+                                        step="1"
+                                        :aria-invalid="invalid ? 'true' : undefined"
+                                        :aria-describedby="describedBy"
+                                    />
+                                </template>
+                            </FormField>
+                        </div>
+                        <p class="text-sm text-muted-foreground" role="status">{{ $t('work_orders.workshop.quote_preview', { code: quoteCode }) }}</p>
+
+                        <fieldset class="grid gap-2">
+                            <legend class="text-sm font-medium">{{ $t('work_orders.workshop.vat_mode') }}</legend>
+                            <RadioGroup v-model="form.vat_mode" class="grid gap-2 sm:grid-cols-2" :disabled="readOnly">
+                                <div v-for="mode in vat_modes" :key="mode.value" class="flex items-center gap-3 rounded-md border p-3">
+                                    <RadioGroupItem :id="`workshop-vat-mode-${mode.value}`" :value="mode.value" />
+                                    <Label :for="`workshop-vat-mode-${mode.value}`" class="flex-1 cursor-pointer">{{ mode.label }}</Label>
+                                </div>
+                            </RadioGroup>
+                            <p v-if="form.errors.vat_mode" class="text-sm text-red-600 dark:text-red-500">{{ form.errors.vat_mode }}</p>
+                        </fieldset>
+
+                        <FormField
+                            v-if="form.vat_mode === 'itemized'"
+                            id="workshop-vat-rate"
+                            :label="$t('work_orders.workshop.vat_rate')"
+                            :help="$t('work_orders.workshop.vat_rate_help')"
+                            :error="form.errors.vat_rate"
+                        >
+                            <template #default="{ describedBy, invalid }">
+                                <Select v-model="form.vat_rate" :disabled="readOnly">
+                                    <SelectTrigger
+                                        id="workshop-vat-rate"
+                                        class="sm:max-w-48"
+                                        :aria-invalid="invalid ? 'true' : undefined"
+                                        :aria-describedby="describedBy"
+                                    >
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem v-for="rate in vat_rates" :key="rate" :value="rate"
+                                            >{{ rate.replace('.', ',').replace(/,00$/, '') }} %</SelectItem
+                                        >
+                                    </SelectContent>
+                                </Select>
+                            </template>
+                        </FormField>
+
+                        <FormField
+                            v-else
+                            id="workshop-prices-text"
+                            :label="$t('work_orders.workshop.prices_text')"
+                            :help="$t('work_orders.workshop.prices_text_help')"
+                            :error="form.errors.prices_text"
+                        >
+                            <template #default="{ describedBy, invalid }">
+                                <Input
+                                    id="workshop-prices-text"
+                                    v-model="form.prices_text"
+                                    maxlength="200"
+                                    autocomplete="off"
+                                    :placeholder="default_prices_text"
+                                    :aria-invalid="invalid ? 'true' : undefined"
+                                    :aria-describedby="describedBy"
+                                />
+                            </template>
+                        </FormField>
+
+                        <div class="flex items-start justify-between gap-4 rounded-md border p-3">
+                            <div class="grid gap-0.5">
+                                <Label for="workshop-public-decision">{{ $t('work_orders.workshop.public_decision') }}</Label>
+                                <p id="workshop-public-decision-help" class="text-xs text-muted-foreground">
+                                    {{ $t('work_orders.workshop.public_decision_help') }}
+                                </p>
+                            </div>
+                            <Switch
+                                id="workshop-public-decision"
+                                :checked="form.public_quote_decision"
+                                aria-describedby="workshop-public-decision-help"
+                                @update:checked="(value: boolean) => (form.public_quote_decision = value)"
+                            />
+                        </div>
+
+                        <p class="text-sm text-muted-foreground">{{ $t('work_orders.workshop.quotes_note') }}</p>
                     </CardContent>
                 </Card>
 

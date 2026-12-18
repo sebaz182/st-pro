@@ -32,6 +32,7 @@ export interface WorkOrderListItem {
     received_at: string | null;
     estimated_delivery_on: string | null;
     overdue: boolean;
+    quote_expired: boolean;
     days_in_status: number;
 }
 
@@ -41,6 +42,7 @@ export interface WorkOrderFilters {
     technician_id: number | null;
     mine: boolean;
     overdue: boolean;
+    quote_expired: boolean;
     from: string | null;
     to: string | null;
     sort: string;
@@ -147,6 +149,12 @@ export interface WorkOrderActions {
     view_password: boolean;
     history: boolean;
     add_note: boolean;
+    create_quote: boolean;
+    create_extension: boolean;
+    edit_quote: boolean;
+    discard_quote: boolean;
+    revise_quote: boolean;
+    decide_quote: boolean;
 }
 
 export interface WorkOrderTimelineItem {
@@ -216,12 +224,19 @@ export interface WorkshopSettingsData {
     work_order_prefix: string;
     work_order_start: number;
     diagnosis_fee: number;
+    diagnosis_fee_deductible: boolean;
     intake_checklist_required: boolean;
     label_width_mm: number;
     label_height_mm: number;
     pickup_code_enabled: boolean;
     intake_terms: string | null;
     pickup_info: string | null;
+    quote_prefix: string;
+    quote_validity_days: number;
+    vat_mode: 'included' | 'itemized';
+    vat_rate: string;
+    prices_text: string | null;
+    public_quote_decision: boolean;
 }
 
 /** Action of the action bar of the work order card. */

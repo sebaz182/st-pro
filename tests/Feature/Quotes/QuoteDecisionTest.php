@@ -412,7 +412,7 @@ test('la ficha de la OT manda los presupuestos y las acciones disponibles según
         ->and($order->availableActions($reception))->toMatchArray(['revise_quote' => false, 'decide_quote' => true]);
 
     $this->actingAs($this->admin)->get(route('work-orders.show', $order))
-        ->assertInertia(fn ($page) => $page->has('quotes', 1)->where('quotes.0.status', 'sent')->where('quotes.0.can.accept', true)
+        ->assertInertia(fn ($page) => $page->has('quotes', 1)->has('quote_channels', 4)->where('quotes.0.status', 'sent')->where('quotes.0.can.accept', true)
             ->missing('quotes.0.snapshot')->missing('quotes.0.decision_ip'));
 });
 

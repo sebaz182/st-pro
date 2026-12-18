@@ -4,6 +4,7 @@ export * from './business';
 export * from './clients';
 export * from './devices';
 export * from './pagination';
+export * from './quotes';
 export * from './security';
 export * from './work-orders';
 

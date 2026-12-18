@@ -193,7 +193,7 @@ test('el editor solo abre un borrador; uno enviado redirige a la vista', functio
 
     $this->actingAs($this->admin)->get(route('work-orders.quotes.edit', [$order, $draft]))
         ->assertInertia(fn ($page) => $page->component('work-orders/quotes/Edit')
-            ->where('quote.status', 'draft')->where('urls.update', route('work-orders.quotes.update', [$order, $draft]))
+            ->where('quote.status', 'draft')->where('work_order.device', $order->device->name)->has('defaults.vat_mode')->has('defaults.vat_rate')->where('urls.update', route('work-orders.quotes.update', [$order, $draft]))
             ->missing('quote.snapshot')->missing('quote.decision_ip'));
 
     $this->actingAs($this->admin)->get(route('work-orders.quotes.show', [$order, $draft]))
@@ -205,7 +205,7 @@ test('el editor solo abre un borrador; uno enviado redirige a la vista', functio
     $this->actingAs($this->admin)->get(route('work-orders.quotes.edit', [$sentOrder, $sent]))
         ->assertRedirect(route('work-orders.quotes.show', [$sentOrder, $sent]));
     $this->actingAs($this->admin)->get(route('work-orders.quotes.show', [$sentOrder, $sent]))
-        ->assertInertia(fn ($page) => $page->component('work-orders/quotes/Show')->where('quote.code', $sent->code)->has('quote.lines', 2)
+        ->assertInertia(fn ($page) => $page->component('work-orders/quotes/Show')->where('work_order.device', $sentOrder->device->name)->has('urls.public_link')->where('quote.code', $sent->code)->has('quote.lines', 2)
             ->missing('quote.snapshot')->missing('quote.decision_ip'));
 });
 

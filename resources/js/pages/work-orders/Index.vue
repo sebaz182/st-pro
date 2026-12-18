@@ -40,6 +40,7 @@ const { filters, loading } = useQueryFilters(() => route('work-orders.index'), {
     technician: props.filters.technician_id,
     mine: props.filters.mine ? 1 : '',
     overdue: props.filters.overdue ? 1 : '',
+    quote_expired: props.filters.quote_expired ? 1 : '',
     from: props.filters.from ?? '',
     to: props.filters.to ?? '',
     sort: props.filters.sort,
@@ -63,6 +64,11 @@ const overdue = computed({
     set: (checked: boolean) => (filters.value.overdue = checked ? 1 : ''),
 });
 
+const quoteExpired = computed({
+    get: () => filters.value.quote_expired === 1,
+    set: (checked: boolean) => (filters.value.quote_expired = checked ? 1 : ''),
+});
+
 const from = computed({ get: () => String(filters.value.from ?? ''), set: (value: string) => (filters.value.from = value) });
 const to = computed({ get: () => String(filters.value.to ?? ''), set: (value: string) => (filters.value.to = value) });
 
@@ -73,12 +79,13 @@ const hasFilters = computed(
         filters.value.technician !== null ||
         filters.value.mine === 1 ||
         filters.value.overdue === 1 ||
+        filters.value.quote_expired === 1 ||
         filters.value.from !== '' ||
         filters.value.to !== '',
 );
 
 function clearFilters(): void {
-    filters.value = { ...filters.value, q: '', technician: null, mine: '', overdue: '', from: '', to: '' };
+    filters.value = { ...filters.value, q: '', technician: null, mine: '', overdue: '', quote_expired: '', from: '', to: '' };
 }
 
 function sortBy(column: string): void {
@@ -179,6 +186,14 @@ const isEmpty = computed(() => props.orders.data.length === 0);
                         <Checkbox id="filter-overdue" :checked="overdue" @update:checked="(checked) => (overdue = checked === true)" />
                         <Label for="filter-overdue" class="cursor-pointer font-normal">{{ $t('work_orders.index.overdue') }}</Label>
                     </div>
+                    <div class="flex items-center gap-2">
+                        <Checkbox
+                            id="filter-quote-expired"
+                            :checked="quoteExpired"
+                            @update:checked="(checked) => (quoteExpired = checked === true)"
+                        />
+                        <Label for="filter-quote-expired" class="cursor-pointer font-normal">{{ $t('work_orders.index.quote_expired') }}</Label>
+                    </div>
                     <Button v-if="hasFilters" variant="ghost" size="sm" @click="clearFilters">
                         <X aria-hidden="true" />
                         {{ $t('ui.common.clear_filters') }}
@@ -203,6 +218,7 @@ const isEmpty = computed(() => props.orders.data.length === 0);
                                     }}</Link>
                                     <StatusBadge :status="order.status" :label="order.status_label" />
                                     <Badge v-if="order.overdue" variant="destructive">{{ $t('work_orders.index.overdue_badge') }}</Badge>
+                                    <Badge v-if="order.quote_expired" variant="warning">{{ $t('quotes.expired_badge') }}</Badge>
                                 </div>
                                 <p class="text-sm font-medium">{{ order.client }}</p>
                                 <p v-if="order.device" class="text-sm text-muted-foreground">{{ order.device }}</p>
@@ -260,6 +276,7 @@ const isEmpty = computed(() => props.orders.data.length === 0);
                                     <div class="flex flex-wrap items-center gap-1.5">
                                         <StatusBadge :status="order.status" :label="order.status_label" />
                                         <Badge v-if="order.overdue" variant="destructive">{{ $t('work_orders.index.overdue_badge') }}</Badge>
+                                        <Badge v-if="order.quote_expired" variant="warning">{{ $t('quotes.expired_badge') }}</Badge>
                                     </div>
                                 </TableCell>
                                 <TableCell class="hidden whitespace-nowrap text-sm lg:table-cell">{{ formatDateTime(order.received_at) }}</TableCell>

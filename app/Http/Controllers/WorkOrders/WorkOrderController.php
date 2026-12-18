@@ -7,6 +7,7 @@ use App\Actions\WorkOrders\CreateWorkOrder;
 use App\Actions\WorkOrders\FilterWorkOrders;
 use App\Actions\WorkOrders\ListClientDevices;
 use App\Actions\WorkOrders\UpdateWorkOrderIntake;
+use App\Enums\QuoteDecisionChannel;
 use App\Enums\WorkOrderStatus;
 use App\Http\Concerns\PresentsQuotes;
 use App\Http\Controllers\Controller;
@@ -243,6 +244,7 @@ class WorkOrderController extends Controller
             'can' => $actions,
             'quotes' => $workOrder->quotes->sortByDesc('id')->values()
                 ->map(fn (Quote $quote) => $this->presentQuote($quote, $workOrder, $actor))->all(),
+            'quote_channels' => QuoteDecisionChannel::staffOptions(),
             'quote_urls' => [
                 'store' => $actions['create_quote'] || $actions['create_extension'] ? route('work-orders.quotes.store', $workOrder) : null,
             ],

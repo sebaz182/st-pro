@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import QuoteDecisionDialog from '@/components/quotes/QuoteDecisionDialog.vue';
+import QuoteList from '@/components/quotes/QuoteList.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,6 +22,7 @@ import { WorkOrderRequestError, revealPassword } from '@/lib/work-orders';
 import type {
     BarAction,
     BreadcrumbItem,
+    QuoteData,
     WorkOrderActions,
     WorkOrderDocument,
     WorkOrderNoteItem,
@@ -32,12 +35,15 @@ import { trans } from 'laravel-vue-i18n';
 import {
     Ban,
     CalendarClock,
+    CircleCheck,
     ClipboardCheck,
     ClipboardList,
     Copy,
     ExternalLink,
     Eye,
     EyeOff,
+    FilePenLine,
+    FilePlus2,
     FileText,
     History,
     LoaderCircle,
@@ -48,7 +54,9 @@ import {
     Phone,
     Play,
     Printer,
+    ReceiptText,
     RefreshCw,
+    RotateCcw,
     Stethoscope,
     Undo2,
     UserCog,
@@ -82,6 +90,9 @@ const props = defineProps<{
     technicians: { id: number; name: string }[];
     outcomes: { value: string; label: string }[];
     can: WorkOrderActions;
+    quotes: QuoteData[];
+    quote_urls: { store: string | null };
+    quote_channels: { value: string; label: string }[];
     urls: WorkOrderUrls;
     today: string;
     print: 'intake' | null;
@@ -109,6 +120,10 @@ const printOpen = ref(props.print === 'intake');
 const regenerateReceiptOpen = ref(false);
 const regenerateLinkOpen = ref(false);
 const regenerating = ref(false);
+const decisionOpen = ref(false);
+const discardTarget = ref<QuoteData | null>(null);
+const discardOpen = ref(false);
+const quoteBusy = ref(false);
 
 // After the intake the URL carries ?print=intake: drop it once the dialog closes, so reloading does not open it again.
 watch(printOpen, (isOpen) => {
@@ -119,6 +134,50 @@ watch(printOpen, (isOpen) => {
 
 function post(name: string): void {
     router.post(route(name, order.value.number), {}, { preserveScroll: true });
+}
+
+// ---- Quotes ----
+const draftQuote = computed(() => props.quotes.find((quote) => quote.status === 'draft' && quote.urls.edit) ?? null);
+const decidableQuote = computed(() => props.quotes.find((quote) => quote.can.accept) ?? null);
+const revisableQuote = computed(() => props.quotes.find((quote) => quote.can.revise) ?? null);
+const expiredQuote = computed(
+    () => order.value.status === 'awaiting_approval' && props.quotes.some((quote) => quote.status === 'sent' && quote.expired),
+);
+
+function startQuote(): void {
+    if (props.quote_urls.store && !quoteBusy.value) {
+        router.post(props.quote_urls.store, {}, { onStart: () => (quoteBusy.value = true), onFinish: () => (quoteBusy.value = false) });
+    }
+}
+
+function reviseQuote(): void {
+    if (revisableQuote.value) {
+        router.post(
+            route('work-orders.quotes.revise', [order.value.number, revisableQuote.value.id]),
+            {},
+            { onStart: () => (quoteBusy.value = true), onFinish: () => (quoteBusy.value = false) },
+        );
+    }
+}
+
+function askDiscard(quote: QuoteData): void {
+    discardTarget.value = quote;
+    discardOpen.value = true;
+}
+
+function discardQuote(): void {
+    if (!discardTarget.value) {
+        return;
+    }
+
+    router.delete(route('work-orders.quotes.destroy', [order.value.number, discardTarget.value.id]), {
+        preserveScroll: true,
+        onStart: () => (quoteBusy.value = true),
+        onFinish: () => {
+            quoteBusy.value = false;
+            discardOpen.value = false;
+        },
+    });
 }
 
 const actions = computed<BarAction[]>(() => {
@@ -149,8 +208,24 @@ const actions = computed<BarAction[]>(() => {
             key: 'diagnosis',
             label: trans('work_orders.actions.diagnosis'),
             icon: Stethoscope,
-            primary: true,
+            primary: !(props.can.create_quote || props.can.edit_quote),
             onClick: () => (diagnosisOpen.value = true),
+        });
+    }
+
+    if (props.can.edit_quote && draftQuote.value?.urls.edit) {
+        list.push({ key: 'quote-edit', label: trans('quotes.actions.continue'), icon: FilePenLine, primary: true, href: draftQuote.value.urls.edit });
+    } else if (props.can.create_quote) {
+        list.push({ key: 'quote-create', label: trans('quotes.actions.create'), icon: FilePlus2, primary: true, onClick: startQuote });
+    }
+
+    if (props.can.decide_quote && decidableQuote.value) {
+        list.push({
+            key: 'quote-decide',
+            label: trans('quotes.actions.decide'),
+            icon: CircleCheck,
+            primary: true,
+            onClick: () => (decisionOpen.value = true),
         });
     }
 
@@ -172,6 +247,14 @@ const actions = computed<BarAction[]>(() => {
         primary: list.length === 0,
         onClick: () => (printOpen.value = true),
     });
+
+    if (props.can.create_extension) {
+        list.push({ key: 'quote-extension', label: trans('quotes.actions.extension'), icon: ReceiptText, onClick: startQuote });
+    }
+
+    if (props.can.revise_quote && revisableQuote.value) {
+        list.push({ key: 'quote-revise', label: trans('quotes.actions.revise'), icon: RotateCcw, onClick: reviseQuote });
+    }
 
     if (props.can.estimated_delivery) {
         list.push({
@@ -300,6 +383,7 @@ const resultVariant = (result: string | null) => (result === 'works' ? 'success'
                     <StatusBadge :status="order.status" :label="order.status_label" />
                     <Badge v-if="order.outcome_label" variant="outline">{{ order.outcome_label }}</Badge>
                     <Badge v-if="order.overdue" variant="destructive">{{ $t('work_orders.show.overdue') }}</Badge>
+                    <Badge v-if="expiredQuote" variant="destructive">{{ $t('quotes.expired_badge') }}</Badge>
                 </div>
                 <p class="text-sm text-muted-foreground">
                     <template v-if="order.technician">{{ $t('work_orders.show.technician', { name: order.technician.name }) }}</template>
@@ -363,8 +447,26 @@ const resultVariant = (result: string | null) => (result === 'works' ? 'success'
                         </CardContent>
                     </Card>
 
+                    <!-- Quotes -->
+                    <Card v-if="quotes.length > 0" class="order-4 lg:order-none">
+                        <CardHeader>
+                            <CardTitle class="flex items-center gap-2 text-base">
+                                <ReceiptText class="size-4" aria-hidden="true" />{{ $t('quotes.card.title') }}
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <QuoteList
+                                :quotes="quotes"
+                                :public-link="urls.public_link"
+                                :can-discard="can.discard_quote"
+                                @discard="askDiscard"
+                                @copy="copyLink"
+                            />
+                        </CardContent>
+                    </Card>
+
                     <!-- Intake -->
-                    <Card class="order-4 lg:order-none">
+                    <Card class="order-5 lg:order-none">
                         <CardHeader>
                             <CardTitle class="flex items-center gap-2 text-base">
                                 <ClipboardList class="size-4" aria-hidden="true" />{{ $t('work_orders.show.card_intake') }}
@@ -434,7 +536,7 @@ const resultVariant = (result: string | null) => (result === 'works' ? 'success'
                     </Card>
 
                     <!-- Notes -->
-                    <Card class="order-6 lg:order-none">
+                    <Card class="order-7 lg:order-none">
                         <CardHeader>
                             <CardTitle class="text-base">{{ $t('work_orders.show.card_notes') }}</CardTitle>
                         </CardHeader>
@@ -512,7 +614,7 @@ const resultVariant = (result: string | null) => (result === 'works' ? 'success'
                     </Card>
 
                     <!-- Device lock -->
-                    <Card class="order-5 lg:order-none">
+                    <Card class="order-6 lg:order-none">
                         <CardHeader>
                             <CardTitle class="flex items-center gap-2 text-base">
                                 <Lock class="size-4" aria-hidden="true" />{{ $t('work_orders.show.card_password') }}
@@ -555,7 +657,7 @@ const resultVariant = (result: string | null) => (result === 'works' ? 'success'
                     </Card>
 
                     <!-- Timeline -->
-                    <Card class="order-7 lg:order-none">
+                    <Card class="order-8 lg:order-none">
                         <CardHeader>
                             <CardTitle class="text-base">{{ $t('work_orders.show.card_timeline') }}</CardTitle>
                         </CardHeader>
@@ -565,7 +667,7 @@ const resultVariant = (result: string | null) => (result === 'works' ? 'success'
                     </Card>
 
                     <!-- Documents -->
-                    <Card class="order-8 lg:order-none">
+                    <Card class="order-9 lg:order-none">
                         <CardHeader>
                             <CardTitle class="flex items-center gap-2 text-base">
                                 <FileText class="size-4" aria-hidden="true" />{{ $t('work_orders.show.card_documents') }}
@@ -621,7 +723,7 @@ const resultVariant = (result: string | null) => (result === 'works' ? 'success'
                     </Card>
 
                     <!-- Public link -->
-                    <Card class="order-9 lg:order-none">
+                    <Card class="order-10 lg:order-none">
                         <CardHeader>
                             <CardTitle class="text-base">{{ $t('work_orders.show.card_link') }}</CardTitle>
                         </CardHeader>
@@ -696,6 +798,26 @@ const resultVariant = (result: string | null) => (result === 'works' ? 'success'
             destructive
         />
         <PrintDialog v-model:open="printOpen" :documents="documents" :urls="urls" />
+        <QuoteDecisionDialog
+            v-if="decidableQuote"
+            v-model:open="decisionOpen"
+            :code="decidableQuote.code ?? ''"
+            :total="decidableQuote.total"
+            :amount-due="decidableQuote.amount_due"
+            :expired="decidableQuote.expired"
+            :channels="quote_channels"
+            :accept-url="route('work-orders.quotes.accept', [order.number, decidableQuote.id])"
+            :reject-url="route('work-orders.quotes.reject', [order.number, decidableQuote.id])"
+        />
+        <ConfirmDialog
+            v-model:open="discardOpen"
+            :title="$t('quotes.discard.title')"
+            :description="$t('quotes.discard.description')"
+            :confirm-label="$t('quotes.discard.confirm')"
+            destructive
+            :processing="quoteBusy"
+            @confirm="discardQuote"
+        />
 
         <ConfirmDialog
             v-model:open="regenerateReceiptOpen"

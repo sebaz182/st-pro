@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
+<link rel="icon" href="{{ asset('favicon.svg') }}">
 <title>{{ __('work_orders.public.title') }} - {{ $business['name'] }}</title>
 @include('public.partials.styles')
 </head>

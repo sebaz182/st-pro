@@ -14,6 +14,11 @@
         {{-- Without a logo, the neutral icon (otherwise browsers ask for a missing /favicon.ico). --}}
         <link rel="icon" href="{{ $favicon ?? asset('favicon.svg') }}">
 
+        {{-- PWA: dynamic manifest (name and color of the business) and icons. --}}
+        <link rel="manifest" href="{{ route('pwa.manifest') }}">
+        <meta name="theme-color" content="{{ preg_match('/\A#[0-9A-Fa-f]{6}\z/', (string) $business->brand_color) ? $business->brand_color : '#1f2937' }}">
+        <link rel="apple-touch-icon" href="{{ route('pwa.icon', ['size' => 192]) }}">
+
         {{-- Brand colors and company theme: CSS variables computed on the server (only numeric values are printed). --}}
         <style id="brand-theme">{!! \App\Support\BrandTheme::css() !!}</style>
 

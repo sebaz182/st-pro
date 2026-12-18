@@ -7,6 +7,7 @@ use App\Http\Controllers\Settings\BusinessProfileController;
 use App\Http\Controllers\Settings\ModuleController;
 use App\Http\Controllers\Settings\PasswordController;
 use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Settings\WorkshopSettingsController;
 use Illuminate\Support\Facades\Route;
 
 // Public on purpose: the login page and the mails show the logo. The file
@@ -36,6 +37,10 @@ Route::middleware('auth')->group(function () {
     Route::post('settings/business/theme-preview', [BusinessProfileController::class, 'previewTheme'])->middleware('throttle:60,1')->name('business.theme-preview');
     Route::post('settings/business/logo', [BusinessLogoController::class, 'store'])->middleware('throttle:10,1')->name('business.logo.store');
     Route::delete('settings/business/logo', [BusinessLogoController::class, 'destroy'])->name('business.logo.destroy');
+
+    // Workshop parameters (settings.workshop).
+    Route::get('settings/workshop', [WorkshopSettingsController::class, 'edit'])->name('workshop-settings.edit');
+    Route::put('settings/workshop', [WorkshopSettingsController::class, 'update'])->name('workshop-settings.update');
 
     // Modules on and off (settings.modules).
     Route::get('settings/modules', [ModuleController::class, 'index'])->name('modules.index');

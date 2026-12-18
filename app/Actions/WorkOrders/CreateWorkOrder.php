@@ -28,13 +28,15 @@ use Illuminate\Validation\ValidationException;
  * faults are copied as a snapshot, the fee is fixed from the settings and the
  * pickup code and the public token are generated.
  *
- * Step 4.3 adds the intake receipt (PDF) inside this same transaction.
+ * The intake receipt (PDF) is generated inside this same transaction: if it
+ * fails, the work order and its number are rolled back.
  */
 class CreateWorkOrder
 {
     public function __construct(
         private readonly CreateDevice $createDevice,
         private readonly NextSequenceValue $nextSequenceValue,
+        private readonly GenerateIntakeReceipt $generateIntakeReceipt,
     ) {}
 
     /**
@@ -99,6 +101,10 @@ class CreateWorkOrder
                 'to_status' => WorkOrderStatus::Received->value,
                 'changed_by' => $actor->id,
             ]);
+
+            // Who received it, even when there is no authenticated session.
+            $order->setRelation('creator', $actor);
+            $this->generateIntakeReceipt->handle($actor, $order);
 
             return $order;
         });

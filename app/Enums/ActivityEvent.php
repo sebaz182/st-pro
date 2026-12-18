@@ -30,6 +30,8 @@ enum ActivityEvent: string
     // Work orders (workshop log).
     case PasswordViewed = 'password_viewed';
     case EstimatedDeliveryChanged = 'estimated_delivery_changed';
+    case DocumentRegenerated = 'document_regenerated';
+    case PublicLinkRegenerated = 'public_link_regenerated';
 
     case Login = 'login';
     case Logout = 'logout';
@@ -45,7 +47,7 @@ enum ActivityEvent: string
     {
         return match ($this) {
             self::Login, self::Logout, self::LoginFailed => ActivityLog::Auth,
-            self::PasswordViewed, self::EstimatedDeliveryChanged => ActivityLog::Workshop,
+            self::PasswordViewed, self::EstimatedDeliveryChanged, self::DocumentRegenerated, self::PublicLinkRegenerated => ActivityLog::Workshop,
             default => ActivityLog::Security,
         };
     }

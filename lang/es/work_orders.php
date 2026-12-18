@@ -63,6 +63,8 @@ return [
     ],
 
     'flash' => [
+        'receipt_regenerated' => 'Comprobante regenerado.',
+        'link_regenerated' => 'Link público regenerado: el QR impreso anterior ya no funciona.',
         'created' => 'Equipo ingresado: :code.',
         'updated' => 'Datos de ingreso actualizados.',
         'assigned' => 'Técnico asignado.',
@@ -106,6 +108,63 @@ return [
         'date_format' => 'La fecha tiene que tener el formato AAAA-MM-DD.',
     ],
 
+    'receipt' => [
+        'title' => 'Comprobante de ingreso',
+        'client_copy' => 'Copia del cliente',
+        'workshop_copy' => 'Copia del taller',
+        'cut_here' => 'Cortar por acá',
+        'order' => 'Orden de trabajo',
+        'date' => 'Fecha de ingreso',
+        'received_by' => 'Recibió',
+        'client' => 'Cliente',
+        'document' => 'Documento',
+        'phone' => 'Celular',
+        'brought_by' => 'Lo trajo',
+        'device' => 'Equipo',
+        'problem' => 'Falla declarada',
+        'checklist' => 'Estado al ingreso',
+        'accessories' => 'Accesorios',
+        'physical_condition' => 'Estado físico',
+        'backup_yes' => 'El cliente autoriza el respaldo de sus datos.',
+        'backup_no' => 'El cliente no autoriza el respaldo de sus datos.',
+        'password_yes' => 'Contraseña o bloqueo del equipo: informado.',
+        'password_no' => 'Contraseña o bloqueo del equipo: no informado.',
+        'diagnosis' => 'Diagnóstico',
+        'fee_to_pay' => ':amount (a abonar)',
+        'pickup_code' => 'Código de retiro',
+        'pickup_code_help' => 'Presentalo para retirar el equipo.',
+        'follow_online' => 'Seguí el estado de tu equipo escaneando el QR.',
+        'internal_qr' => 'Abrir la orden (uso interno)',
+        'signature' => 'Firma del cliente',
+        'signature_name' => 'Aclaración',
+        'terms' => 'Condiciones',
+        'none' => 'Sin observaciones',
+        'default_terms' => 'El cliente declara que el equipo ingresa en el estado descripto. El taller no se responsabiliza por los datos almacenados en el equipo. La contraseña informada se borra al cerrar la orden. Pasados los plazos informados, el equipo no retirado se considera abandonado.',
+    ],
+
+    'label' => [
+        'title' => 'Etiqueta :code',
+    ],
+
+    'public' => [
+        'title' => 'Estado de tu equipo',
+        'order' => 'Orden de trabajo',
+        'device' => 'Equipo',
+        'received_on' => 'Fecha de ingreso',
+        'status' => 'Estado',
+        'since' => 'Desde el :date',
+        'estimated' => 'Fecha tentativa de entrega',
+        'pickup' => 'Cómo retirarlo',
+        'not_found_title' => 'No encontramos esa orden',
+        'not_found' => 'El link no es válido o ya no está disponible. Si tenés el comprobante de ingreso, comunicate con el taller.',
+    ],
+
+    'settings' => [
+        'saved' => 'Parámetros del taller guardados.',
+        'prefix_invalid' => 'El prefijo solo puede tener letras, números y guiones.',
+        'start_not_lower' => 'Ya hay órdenes numeradas hasta el :last: el próximo número no puede ser menor que :min.',
+    ],
+
     'attributes' => [
         'client_id' => 'cliente',
         'device_id' => 'equipo',
@@ -131,6 +190,14 @@ return [
         'work_performed' => 'trabajo realizado',
         'reason' => 'motivo',
         'body' => 'nota',
+        'work_order_prefix' => 'prefijo',
+        'work_order_start' => 'próximo número',
+        'intake_checklist_required' => 'checklist obligatorio',
+        'label_width_mm' => 'ancho de la etiqueta',
+        'label_height_mm' => 'alto de la etiqueta',
+        'pickup_code_enabled' => 'código de retiro',
+        'intake_terms' => 'condiciones de ingreso',
+        'pickup_info' => 'cómo retirar el equipo',
     ],
 
 ];

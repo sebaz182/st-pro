@@ -29,6 +29,8 @@ return [
         'login_failed' => 'Inicio de sesión fallido',
         'password_viewed' => 'Contraseña del equipo vista',
         'estimated_delivery_changed' => 'Fecha tentativa de entrega cambiada',
+        'document_regenerated' => 'Comprobante regenerado',
+        'public_link_regenerated' => 'Link público regenerado',
     ],
 
     // Full sentence per subject type and event; falls back to "events".
@@ -83,6 +85,8 @@ return [
             'updated' => 'Orden de trabajo modificada',
             'password_viewed' => 'Se vio la contraseña del equipo',
             'estimated_delivery_changed' => 'Fecha tentativa de entrega cambiada',
+            'document_regenerated' => 'Se regeneró el comprobante de ingreso',
+            'public_link_regenerated' => 'Se regeneró el link público (el QR impreso anterior dejó de funcionar)',
         ],
         'work_order_note' => [
             'created' => 'Nota interna creada',

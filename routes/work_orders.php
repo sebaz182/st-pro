@@ -1,12 +1,17 @@
 <?php
 
+use App\Http\Controllers\WorkOrders\PublicStatusController;
 use App\Http\Controllers\WorkOrders\WorkOrderAssignmentController;
 use App\Http\Controllers\WorkOrders\WorkOrderController;
 use App\Http\Controllers\WorkOrders\WorkOrderDiagnosisController;
+use App\Http\Controllers\WorkOrders\WorkOrderDocumentController;
 use App\Http\Controllers\WorkOrders\WorkOrderHistoryController;
 use App\Http\Controllers\WorkOrders\WorkOrderLookupController;
 use App\Http\Controllers\WorkOrders\WorkOrderNoteController;
 use App\Http\Controllers\WorkOrders\WorkOrderPasswordController;
+use App\Http\Controllers\WorkOrders\WorkOrderPrintController;
+use App\Http\Controllers\WorkOrders\WorkOrderPublicLinkController;
+use App\Http\Controllers\WorkOrders\WorkOrderShortLinkController;
 use App\Http\Controllers\WorkOrders\WorkOrderStatusController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +37,9 @@ Route::middleware('auth')->group(function () {
     Route::get('work-orders/create', [WorkOrderController::class, 'create'])->name('work-orders.create');
     Route::post('work-orders', [WorkOrderController::class, 'store'])->name('work-orders.store');
 
+    // Target of the internal QR: permission first (403 whether it exists or not), then 404.
+    Route::get('ot/{number}', WorkOrderShortLinkController::class)->whereNumber('number')->name('work-orders.short');
+
     Route::scopeBindings()->whereNumber('workOrder')->prefix('work-orders/{workOrder}')->group(function () {
         Route::get('/', [WorkOrderController::class, 'show'])->name('work-orders.show');
         Route::get('edit', [WorkOrderController::class, 'edit'])->name('work-orders.edit');
@@ -51,8 +59,22 @@ Route::middleware('auth')->group(function () {
         Route::post('password/reveal', [WorkOrderPasswordController::class, 'reveal'])
             ->middleware('throttle:10,1')->name('work-orders.password.reveal');
 
+        Route::get('documents/{document}', [WorkOrderDocumentController::class, 'show'])
+            ->whereNumber('document')->middleware('throttle:work-order-documents')->name('work-orders.documents.show');
+        Route::post('intake-receipt/regenerate', [WorkOrderDocumentController::class, 'regenerate'])
+            ->middleware('throttle:work-order-regenerate')->name('work-orders.intake-receipt.regenerate');
+        Route::get('label', [WorkOrderPrintController::class, 'label'])
+            ->middleware('throttle:work-order-documents')->name('work-orders.label');
+        Route::post('public-link/regenerate', [WorkOrderPublicLinkController::class, 'regenerate'])
+            ->middleware('throttle:work-order-regenerate')->name('work-orders.public-link.regenerate');
+
         Route::post('notes', [WorkOrderNoteController::class, 'store'])->name('work-orders.notes.store');
         Route::put('notes/{note}', [WorkOrderNoteController::class, 'update'])->name('work-orders.notes.update');
         Route::delete('notes/{note}', [WorkOrderNoteController::class, 'destroy'])->name('work-orders.notes.destroy');
     });
 });
+
+// Public on purpose (the QR of the client's copy). The token is validated in
+// the controller so every failure is the same 404; throttled per IP.
+Route::get('r/{token}', [PublicStatusController::class, 'show'])
+    ->middleware('throttle:public-status')->name('public-status.show');

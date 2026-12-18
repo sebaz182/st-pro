@@ -12,10 +12,12 @@ use App\Http\Requests\WorkOrders\StoreWorkOrderRequest;
 use App\Http\Requests\WorkOrders\UpdateWorkOrderIntakeRequest;
 use App\Models\Client;
 use App\Models\Device;
+use App\Models\Document;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderNote;
 use App\Support\AppSettings;
+use App\Support\AppUrl;
 use App\Support\BusinessClock;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -130,6 +132,7 @@ class WorkOrderController extends Controller
             'diagnosedBy:id,name',
             'creator:id,name',
             'statusChanges.changedBy:id,name',
+            'documents.creator:id,name',
         ]);
 
         $actions = $workOrder->availableActions($actor);
@@ -229,9 +232,19 @@ class WorkOrderController extends Controller
                 : [],
             'outcomes' => $this->outcomesFor($workOrder),
             'can' => $actions,
+            // Latest document of each kind first; the latest of a kind is the valid one.
+            'documents' => $this->documents($workOrder),
             'urls' => [
                 'edit' => $actions['update'] ? route('work-orders.edit', $workOrder) : null,
                 'history' => $actions['history'] ? route('work-orders.history', $workOrder) : null,
+                // One thermal label per print: HTML (default) or PDF.
+                'label' => route('work-orders.label', $workOrder),
+                'label_pdf' => route('work-orders.label', ['workOrder' => $workOrder, 'format' => 'pdf']),
+                'regenerate_receipt' => $actions['update'] ? route('work-orders.intake-receipt.regenerate', $workOrder) : null,
+                // Only the URL built: the token is never sent as a prop on its own.
+                'public_link' => $workOrder->public_token ? AppUrl::route('public-status.show', ['token' => $workOrder->public_token]) : null,
+                'regenerate_public_link' => $actions['update'] ? route('work-orders.public-link.regenerate', $workOrder) : null,
+                'internal' => AppUrl::route('work-orders.short', ['number' => $workOrder->number]),
             ],
             'today' => BusinessClock::today()->toDateString(),
             // The screen opens the print dialog after the intake (?print=intake).
@@ -283,6 +296,31 @@ class WorkOrderController extends Controller
         $updateIntake->handle($request->user(), $workOrder, $request->workOrderData());
 
         return to_route('work-orders.show', $workOrder)->with('success', __('work_orders.flash.updated'));
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function documents(WorkOrder $order): array
+    {
+        $seen = [];
+
+        return $order->documents->sortByDesc('id')->values()->take(20)->map(function (Document $document) use ($order, &$seen) {
+            $current = ! isset($seen[$document->type->value]);
+            $seen[$document->type->value] = true;
+
+            return [
+                'id' => $document->id,
+                'type' => $document->type->value,
+                'label' => $document->type->label(),
+                'current' => $current,
+                'created_at' => $document->created_at?->toIso8601String(),
+                'by' => $document->creator?->name,
+                'size' => $document->size,
+                'url' => route('work-orders.documents.show', [$order, $document]),
+                'download_url' => route('work-orders.documents.show', ['workOrder' => $order, 'document' => $document, 'download' => 1]),
+            ];
+        })->all();
     }
 
     /**

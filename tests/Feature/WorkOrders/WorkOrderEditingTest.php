@@ -363,7 +363,9 @@ test('la ficha trae lo necesario y nunca la contraseña, el código de retiro ni
             ->where('print', null));
 
     $html = $response->getContent();
-    expect($html)->not->toContain('7788')->and($html)->not->toContain('K7M4P2')->and($html)->not->toContain($order->public_token)->and($html)->not->toContain($order->public_token_hash);
+    expect($html)->not->toContain('7788')->and($html)->not->toContain('K7M4P2')->and($html)->not->toContain($order->public_token_hash)
+        // The token only travels inside the public link already built (one occurrence), never on its own.
+        ->and(substr_count($html, $order->public_token))->toBe(1);
 });
 
 test('quien no puede ver la contraseña ve solo que existe', function () {

@@ -805,9 +805,9 @@ Cada paso cierra con la definición de terminado: tests de feature con casos 403
 | 2 | Clientes | base-de-datos → backend → frontend-ux → qa | 1 |
 | 3 | Equipos y catálogo con seeder, checklist de ingreso por tipo y fallas frecuentes | base-de-datos → backend → frontend-ux → qa | 1 |
 | 4 | OT, núcleo: ingreso, estados, asignación, diagnóstico, notas, contraseña, etiqueta, comprobante de ingreso A4, etiqueta térmica con QR, ruta `/ot/{number}`, checklist y fallas frecuentes en el ingreso, PWA (15.1), `documents` | base-de-datos → backend → frontend-ux → seguridad → qa | 3 |
-| 5 | Presupuestos, con PDF, IVA configurable, revisiones, ampliaciones y vencimiento | backend → frontend-ux → qa | 1,5 |
+| 5 | Presupuestos, con PDF, IVA configurable, revisiones, ampliaciones y vencimiento; decisión desde el link público y comando `workshop:daily` solo con el vencimiento (adelantados del Paso 7, ver `docs/modulos/presupuestos.md`) | base-de-datos → backend → frontend-ux → seguridad → qa | 1,5 |
 | 6 | Cobros, entrega, garantía, comprobante de entrega y certificado | base-de-datos → backend → frontend-ux → seguridad → qa | 2 |
-| 7 | Avisos (bandeja y mail, `wa.me`), link público con decisión de presupuesto, comando `workshop:daily` | backend → frontend-ux → seguridad → qa | 1,5 |
+| 7 | Avisos (bandeja y mail, `wa.me`), link público completo, recordatorios y abandono en `workshop:daily` | backend → frontend-ux → seguridad → qa | 1,5 |
 | 8 | Agenda de turnos y "Recibir equipo" | base-de-datos → backend → frontend-ux → qa | 2 |
 | 9 | Inicio con checklist e informes mínimos | backend → frontend-ux → qa | 1 |
 | 10 | Instalador `stpro:install`, `new-instance.sh` (con preparación del servidor), `deploy.sh` y `deploy-all.sh`, respaldos, salud y alertas, sugerencias y reporte de errores por mail (18.1, etapa 1), `docs/instalacion.md` | backend → seguridad → qa | 2 |

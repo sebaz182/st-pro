@@ -4,19 +4,20 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import WorkOrdersTab from '@/components/work-orders/WorkOrdersTab.vue';
 import { formatDateTime } from '@/composables/useFormat';
 import AppLayout from '@/layouts/AppLayout.vue';
-import type { BreadcrumbItem, DeviceClientInfo, DeviceDetail } from '@/types';
+import type { BreadcrumbItem, DeviceClientInfo, DeviceDetail, WorkOrdersTab as WorkOrdersTabData } from '@/types';
 import { Head, Link } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { Check, ClipboardList, Copy, Pencil } from 'lucide-vue-next';
+import { Check, Copy, Pencil } from 'lucide-vue-next';
 import { ref } from 'vue';
 import { toast } from 'vue-sonner';
 
 const props = defineProps<{
     device: DeviceDetail;
     client: DeviceClientInfo;
-    work_orders: { status: 'pending'; items: unknown[] };
+    work_orders: WorkOrdersTabData;
     can: { update: boolean };
 }>();
 
@@ -168,12 +169,11 @@ const dash = (value: string | null) => value ?? trans('devices.show.not_provided
                 <TabsContent value="work_orders">
                     <Card>
                         <CardContent class="p-0">
-                            <ul v-if="work_orders.items.length > 0" class="divide-y" />
-                            <div v-else class="flex flex-col items-center gap-2 px-4 py-12 text-center">
-                                <ClipboardList class="size-8 text-muted-foreground" aria-hidden="true" />
-                                <p class="font-medium">{{ $t('devices.show.work_orders_empty') }}</p>
-                                <p class="text-sm text-muted-foreground">{{ $t('devices.show.work_orders_empty_hint') }}</p>
-                            </div>
+                            <WorkOrdersTab
+                                :tab="work_orders"
+                                :empty="$t('devices.show.work_orders_empty')"
+                                :empty-hint="$t('devices.show.work_orders_empty_hint')"
+                            />
                         </CardContent>
                     </Card>
                 </TabsContent>

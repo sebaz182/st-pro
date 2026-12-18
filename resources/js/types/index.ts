@@ -5,6 +5,7 @@ export * from './clients';
 export * from './devices';
 export * from './pagination';
 export * from './security';
+export * from './work-orders';
 
 /** Authenticated user as shared by HandleInertiaRequests (minimum data). */
 export interface AuthUser {

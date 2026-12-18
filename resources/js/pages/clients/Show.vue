@@ -5,9 +5,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import WorkOrdersTab from '@/components/work-orders/WorkOrdersTab.vue';
 import { formatDateTime } from '@/composables/useFormat';
 import AppLayout from '@/layouts/AppLayout.vue';
-import type { BreadcrumbItem, ClientDetail, ClientDeviceItem, ClientTab } from '@/types';
+import type { BreadcrumbItem, ClientDetail, ClientDeviceItem, ClientTab, WorkOrdersTab as WorkOrdersTabData } from '@/types';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { History, MessageCircle, Pencil, Phone, Plus, Trash2 } from 'lucide-vue-next';
@@ -19,7 +20,7 @@ const props = defineProps<{
     tel_url: string | null;
     tabs: {
         equipment: { status: 'ready'; items: ClientDeviceItem[]; create_url: string | null };
-        work_orders: ClientTab;
+        work_orders: WorkOrdersTabData;
         appointments: ClientTab | null;
     };
     open_work_orders_count: number;
@@ -256,6 +257,7 @@ function destroy(): void {
                                 </ul>
                                 <p v-else class="px-4 py-12 text-center text-muted-foreground">{{ item.empty }}</p>
                             </template>
+                            <WorkOrdersTab v-else-if="item.key === 'work_orders'" :tab="tabs.work_orders" :empty="item.empty" />
                             <template v-else>
                                 <ul v-if="item.tab.items.length > 0" class="divide-y" />
                                 <p v-else class="px-4 py-12 text-center text-muted-foreground">{{ item.empty }}</p>

@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\StaleWorkOrderException;
+use App\Http\Controllers\WorkOrders\PublicStatusController;
 use App\Http\Middleware\EnsureModuleIsEnabled;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -13,6 +14,7 @@ use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Middleware\TrustProxies as FrameworkTrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Env;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 // .env values are read into $_ENV/$_SERVER only, never putenv(): the process
 // environment is shared between threads in a thread-safe PHP (Apache mod_php on
@@ -58,6 +60,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // reads them back. The device password of a work order is a secret
         // too: the session payload is stored unencrypted in the database.
         $exceptions->dontFlash(['current_password', 'password', 'password_confirmation', 'device_password']);
+
+        // Expired CSRF token on the public quote form: a page of its own that invites to reload.
+        $exceptions->render(function (HttpException $e, Request $request) {
+            if ($e->getStatusCode() === 419 && $request->routeIs('public-quote.*')) {
+                return PublicStatusController::respond('public.expired', ['token' => (string) $request->route('token')], 419);
+            }
+        });
 
         // The work order changed under the user's feet: 409 for JSON, back with a message otherwise.
         $exceptions->render(function (StaleWorkOrderException $e, Request $request) {

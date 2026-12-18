@@ -5,7 +5,7 @@ namespace App\Support;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Workshop parameters of the Taller tab (D2: only what Step 4 uses). Marker
+ * Workshop parameters of the Taller tab (Step 4 and the quotes of Step 5). Marker
  * class of WorkshopSettingsPolicy and reader of the current values.
  */
 final class WorkshopSettings
@@ -27,6 +27,14 @@ final class WorkshopSettings
             'pickup_code_enabled' => $settings->bool('workshop.pickup_code_enabled', true),
             'intake_terms' => $settings->get('workshop.intake_terms'),
             'pickup_info' => $settings->get('workshop.pickup_info'),
+            // Quotes (Step 5): copied into each draft when it is created, so changing them never alters a quote already made.
+            'quote_prefix' => (string) $settings->get('numbering.quote_prefix', 'P-'),
+            'diagnosis_fee_deductible' => $settings->bool('workshop.diagnosis_fee_deductible', true),
+            'quote_validity_days' => max(1, (int) $settings->get('workshop.quote_validity_days', 15)),
+            'vat_mode' => in_array($settings->get('workshop.vat_mode'), ['included', 'itemized'], true) ? $settings->get('workshop.vat_mode') : 'included',
+            'vat_rate' => number_format((float) $settings->get('workshop.vat_rate', 21), 2, '.', ''),
+            'prices_text' => $settings->get('workshop.prices_text'),
+            'public_quote_decision' => $settings->bool('workshop.public_quote_decision', true),
         ];
     }
 

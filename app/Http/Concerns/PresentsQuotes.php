@@ -57,6 +57,10 @@ trait PresentsQuotes
             'urls' => [
                 'show' => route('work-orders.quotes.show', [$order, $quote]),
                 'edit' => $quote->isDraft() && $canQuote ? route('work-orders.quotes.edit', [$order, $quote]) : null,
+                // Draft: PDF on the fly marked "BORRADOR". Sent and later: the stored, immutable PDF.
+                'preview' => $quote->isDraft() && $canQuote ? route('work-orders.quotes.preview', [$order, $quote]) : null,
+                'pdf' => $quote->isDraft() ? null : route('work-orders.quotes.pdf', [$order, $quote]),
+                'pdf_download' => $quote->isDraft() ? null : route('work-orders.quotes.pdf', [$order, $quote, 'download' => 1]),
             ],
             'can' => [
                 'edit' => $canQuote && $quote->isDraft() && in_array($order->status, $quote->draftOrderStates(), true),

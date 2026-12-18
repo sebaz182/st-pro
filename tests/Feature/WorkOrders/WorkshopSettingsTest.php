@@ -120,3 +120,68 @@ test('sin settings.workshop da 403 en ver y guardar', function () {
 test('sin sesión manda al login', function () {
     $this->get(route('workshop-settings.edit'))->assertRedirect(route('login'));
 });
+
+test('la pantalla trae los parámetros de presupuestos con sus valores por defecto', function () {
+    $this->actingAs($this->admin)->get(route('workshop-settings.edit'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('settings.quote_prefix', 'P-')
+            ->where('settings.diagnosis_fee_deductible', true)
+            ->where('settings.quote_validity_days', 15)
+            ->where('settings.vat_mode', 'included')
+            ->where('settings.vat_rate', '21.00')
+            ->where('settings.public_quote_decision', true)
+            ->has('vat_modes', 2)->where('vat_rates', ['10.50', '21.00', '27.00']));
+});
+
+test('guarda los parámetros de presupuestos', function () {
+    $this->actingAs($this->admin)->put(route('workshop-settings.update'), workshopPayload([
+        'quote_prefix' => 'PRE-',
+        'diagnosis_fee_deductible' => false,
+        'quote_validity_days' => 30,
+        'vat_mode' => 'itemized',
+        'vat_rate' => '10.50',
+        'prices_text' => 'Precios finales al público',
+        'public_quote_decision' => false,
+    ]))->assertRedirect(route('workshop-settings.edit'));
+
+    $settings = AppSettings::instance();
+    expect($settings->get('numbering.quote_prefix'))->toBe('PRE-')
+        ->and($settings->bool('workshop.diagnosis_fee_deductible', true))->toBeFalse()
+        ->and($settings->get('workshop.quote_validity_days'))->toBe(30)
+        ->and($settings->get('workshop.vat_mode'))->toBe('itemized')
+        ->and((float) $settings->get('workshop.vat_rate'))->toBe(10.5)
+        ->and($settings->get('workshop.prices_text'))->toBe('Precios finales al público')
+        ->and($settings->bool('workshop.public_quote_decision', true))->toBeFalse();
+});
+
+test('cambiar la configuración de presupuestos no altera un presupuesto ya enviado', function () {
+    require_once __DIR__.'/../Quotes/Support.php';
+    $order = diagnosedOrder();
+    $quote = sendQuoteFor($order, $this->admin);
+    $total = $quote->total;
+
+    $this->actingAs($this->admin)->put(route('workshop-settings.update'), workshopPayload([
+        'vat_mode' => 'itemized', 'vat_rate' => '27', 'quote_prefix' => 'ZZ-',
+    ]))->assertSessionHasNoErrors();
+
+    $quote->refresh();
+    expect($quote->vat_mode->value)->toBe('included')->and($quote->total)->toBe($total)->and($quote->snapshot['quote']['code'])->toBe('P-000001');
+});
+
+test('valida los parámetros de presupuestos', function (array $overrides, string $field) {
+    $this->actingAs($this->admin)->put(route('workshop-settings.update'), workshopPayload($overrides))->assertSessionHasErrors($field);
+})->with([
+    'prefijo con símbolos' => [['quote_prefix' => 'P_1!'], 'quote_prefix'],
+    'prefijo largo' => [['quote_prefix' => str_repeat('A', 11)], 'quote_prefix'],
+    'validez cero' => [['quote_validity_days' => 0], 'quote_validity_days'],
+    'validez mayor a 90' => [['quote_validity_days' => 91], 'quote_validity_days'],
+    'modo inválido' => [['vat_mode' => 'otro'], 'vat_mode'],
+    'alícuota inválida' => [['vat_mode' => 'itemized', 'vat_rate' => '19'], 'vat_rate'],
+    'alícuota obligatoria en IVA discriminado' => [['vat_mode' => 'itemized', 'vat_rate' => null], 'vat_rate'],
+    'texto de precios largo' => [['prices_text' => str_repeat('a', 201)], 'prices_text'],
+    'decisión pública no booleana' => [['public_quote_decision' => 'quizás'], 'public_quote_decision'],
+]);
+
+test('sin permiso no se guardan los parámetros de presupuestos', function () {
+    $this->actingAs(userWithAllPermissionsExcept(P::SettingsWorkshop))->put(route('workshop-settings.update'), workshopPayload(['quote_prefix' => 'XX-']))->assertForbidden();
+});

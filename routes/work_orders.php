@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\WorkOrders\PublicQuoteDecisionController;
 use App\Http\Controllers\WorkOrders\PublicStatusController;
 use App\Http\Controllers\WorkOrders\WorkOrderAssignmentController;
 use App\Http\Controllers\WorkOrders\WorkOrderController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\WorkOrders\WorkOrderPrintController;
 use App\Http\Controllers\WorkOrders\WorkOrderPublicLinkController;
 use App\Http\Controllers\WorkOrders\WorkOrderQuoteActionController;
 use App\Http\Controllers\WorkOrders\WorkOrderQuoteController;
+use App\Http\Controllers\WorkOrders\WorkOrderQuoteDocumentController;
 use App\Http\Controllers\WorkOrders\WorkOrderShortLinkController;
 use App\Http\Controllers\WorkOrders\WorkOrderStatusController;
 use Illuminate\Support\Facades\Route;
@@ -81,6 +83,10 @@ Route::middleware('auth')->group(function () {
             Route::get('edit', [WorkOrderQuoteController::class, 'edit'])->name('work-orders.quotes.edit');
             Route::put('/', [WorkOrderQuoteController::class, 'update'])->name('work-orders.quotes.update');
             Route::delete('/', [WorkOrderQuoteController::class, 'destroy'])->name('work-orders.quotes.destroy');
+            Route::get('preview', [WorkOrderQuoteDocumentController::class, 'preview'])
+                ->middleware('throttle:work-order-documents')->name('work-orders.quotes.preview');
+            Route::get('pdf', [WorkOrderQuoteDocumentController::class, 'pdf'])
+                ->middleware('throttle:work-order-documents')->name('work-orders.quotes.pdf');
             Route::post('send', [WorkOrderQuoteActionController::class, 'send'])->name('work-orders.quotes.send');
             Route::post('revise', [WorkOrderQuoteActionController::class, 'revise'])->name('work-orders.quotes.revise');
             Route::post('accept', [WorkOrderQuoteActionController::class, 'accept'])->name('work-orders.quotes.accept');
@@ -93,3 +99,10 @@ Route::middleware('auth')->group(function () {
 // the controller so every failure is the same 404; throttled per IP.
 Route::get('r/{token}', [PublicStatusController::class, 'show'])
     ->middleware('throttle:public-status')->name('public-status.show');
+
+// The client's answer to a quote from the public link: POST only (a GET never
+// decides, link previewers open them), with CSRF (web group) and a double throttle.
+Route::whereNumber('number')->prefix('r/{token}/quote/{number}')->middleware('throttle:public-quote-decision')->group(function () {
+    Route::post('accept', [PublicQuoteDecisionController::class, 'accept'])->name('public-quote.accept');
+    Route::post('reject', [PublicQuoteDecisionController::class, 'reject'])->name('public-quote.reject');
+});

@@ -79,6 +79,8 @@ function quoteRoutes(): array
         'edit' => ['GET', fn ($o, $q) => route('work-orders.quotes.edit', [$o, $q]), $none, [P::WorkOrdersQuote]],
         'update' => ['PUT', fn ($o, $q) => route('work-orders.quotes.update', [$o, $q]), fn () => quotePayload(), [P::WorkOrdersQuote]],
         'destroy' => ['DELETE', fn ($o, $q) => route('work-orders.quotes.destroy', [$o, $q]), $none, [P::WorkOrdersQuote]],
+        'preview' => ['GET', fn ($o, $q) => route('work-orders.quotes.preview', [$o, $q]), $none, [P::WorkOrdersQuote]],
+        'pdf' => ['GET', fn ($o, $q) => route('work-orders.quotes.pdf', [$o, $q]), $none, [P::WorkOrdersView]],
         'send' => ['POST', fn ($o, $q) => route('work-orders.quotes.send', [$o, $q]), $none, [P::WorkOrdersQuote]],
         'revise' => ['POST', fn ($o, $q) => route('work-orders.quotes.revise', [$o, $q]), $none, [P::WorkOrdersQuote]],
         'accept' => ['POST', fn ($o, $q) => route('work-orders.quotes.accept', [$o, $q]), fn () => ['channel' => 'counter'], [P::WorkOrdersDecide]],

@@ -112,6 +112,12 @@ class AppServiceProvider extends ServiceProvider
         // page: 30 per minute per IP. One counter per name.
         RateLimiter::for('work-order-documents', fn (Request $request) => Limit::perMinute(30)->by('wod|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
         RateLimiter::for('work-order-regenerate', fn (Request $request) => Limit::perMinute(10)->by('wor|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
+        // The client's answer to a quote from the public link: 5 per minute per
+        // IP and 20 per hour per link (a token shared by many IPs is still capped).
+        RateLimiter::for('public-quote-decision', fn (Request $request) => [
+            Limit::perMinute(5)->by('pqd-ip|'.$request->ip()),
+            Limit::perHour(20)->by('pqd-token|'.hash('sha256', (string) $request->route('token'))),
+        ]);
         RateLimiter::for('public-status', fn (Request $request) => Limit::perMinute(30)->by('ps|'.$request->ip()));
 
         // Guest forms (forgot password, reset password, accept invitation):

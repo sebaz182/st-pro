@@ -22,6 +22,13 @@ class UpdateWorkshopSettings
         'pickup_code_enabled' => 'workshop.pickup_code_enabled',
         'intake_terms' => 'workshop.intake_terms',
         'pickup_info' => 'workshop.pickup_info',
+        'quote_prefix' => 'numbering.quote_prefix',
+        'diagnosis_fee_deductible' => 'workshop.diagnosis_fee_deductible',
+        'quote_validity_days' => 'workshop.quote_validity_days',
+        'vat_mode' => 'workshop.vat_mode',
+        'vat_rate' => 'workshop.vat_rate',
+        'prices_text' => 'workshop.prices_text',
+        'public_quote_decision' => 'workshop.public_quote_decision',
     ];
 
     /**
@@ -37,6 +44,11 @@ class UpdateWorkshopSettings
                     continue;
                 }
 
+                // With final prices the rate is not asked: the last one stays for when it is needed.
+                if ($field === 'vat_rate' && $data[$field] === null) {
+                    continue;
+                }
+
                 $settings->set($key, $this->cast($field, $data[$field]));
             }
 
@@ -49,9 +61,10 @@ class UpdateWorkshopSettings
     private function cast(string $field, mixed $value): mixed
     {
         return match ($field) {
-            'work_order_start', 'label_width_mm', 'label_height_mm' => (int) $value,
+            'work_order_start', 'label_width_mm', 'label_height_mm', 'quote_validity_days' => (int) $value,
+            'vat_rate' => round((float) $value, 2),
             'diagnosis_fee' => round((float) $value, 2),
-            'intake_checklist_required', 'pickup_code_enabled' => (bool) $value,
+            'intake_checklist_required', 'pickup_code_enabled', 'diagnosis_fee_deductible', 'public_quote_decision' => (bool) $value,
             default => $value,
         };
     }

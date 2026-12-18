@@ -79,7 +79,7 @@ test('la contraseña, el código y el token se guardan cifrados y no salen en la
         ->and($raw->pickup_code)->not->toContain('K7M4P2')
         ->and($order->fresh()->device_password)->toBe('4821')
         ->and($order->fresh()->pickup_code)->toBe('K7M4P2')
-        ->and($order->fresh()->public_token)->toHaveLength(40)
+        ->and($order->fresh()->public_token)->toHaveLength(43)
         ->and(hash('sha256', $order->fresh()->public_token))->toBe($raw->public_token_hash)
         ->and($order->toArray())->not->toHaveKeys(['device_password', 'pickup_code', 'public_token', 'public_token_hash']);
 });

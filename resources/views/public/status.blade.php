@@ -16,6 +16,14 @@
         <h1>{{ $business['name'] }}</h1>
     </header>
 
+    @if (session('success'))<p class="flash ok" role="status">{{ session('success') }}</p>@endif
+    @if (session('error'))<p class="flash error" role="alert">{{ session('error') }}</p>@endif
+    @if ($errors->any())
+        <div class="flash error" role="alert">
+            @foreach ($errors->all() as $message)<p>{{ $message }}</p>@endforeach
+        </div>
+    @endif
+
     <section class="card">
         <p class="eyebrow">{{ __('work_orders.public.order') }}</p>
         <p class="code">{{ $code }}</p>
@@ -38,6 +46,10 @@
             @endif
         </dl>
     </section>
+
+    @if ($quote)
+        @include('public.partials.quote', ['quote' => $quote])
+    @endif
 
     <footer>
         @foreach ($business['blocks'] as $block)

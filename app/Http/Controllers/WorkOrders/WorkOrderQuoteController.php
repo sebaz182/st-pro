@@ -62,6 +62,8 @@ class WorkOrderQuoteController extends Controller
                 'accept' => route('work-orders.quotes.accept', [$workOrder, $quote]),
                 'reject' => route('work-orders.quotes.reject', [$workOrder, $quote]),
                 'revise' => route('work-orders.quotes.revise', [$workOrder, $quote]),
+                'pdf' => route('work-orders.quotes.pdf', [$workOrder, $quote]),
+                'pdf_download' => route('work-orders.quotes.pdf', [$workOrder, $quote, 'download' => 1]),
             ],
         ]);
     }
@@ -91,6 +93,7 @@ class WorkOrderQuoteController extends Controller
                 'max_lines' => SaveQuoteDraftRequest::MAX_LINES,
             ],
             'prices_text' => (string) $settings->get('workshop.prices_text', ''),
+            'public_decision' => $settings->bool('workshop.public_quote_decision', true),
             'defaults' => [
                 'today' => $today->toDateString(),
                 'valid_until' => $today->addDays(max(1, (int) $settings->get('workshop.quote_validity_days', 15)))->toDateString(),
@@ -101,6 +104,7 @@ class WorkOrderQuoteController extends Controller
                 'back' => route('work-orders.show', $workOrder),
                 'update' => route('work-orders.quotes.update', [$workOrder, $quote]),
                 'send' => route('work-orders.quotes.send', [$workOrder, $quote]),
+                'preview' => route('work-orders.quotes.preview', [$workOrder, $quote]),
                 'discard' => route('work-orders.quotes.destroy', [$workOrder, $quote]),
             ],
         ]);

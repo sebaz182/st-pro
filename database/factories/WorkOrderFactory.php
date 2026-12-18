@@ -9,8 +9,8 @@ use App\Models\Client;
 use App\Models\Device;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Support\PublicToken;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Str;
 
 /**
  * Work orders in any state, including the ones the interface does not reach
@@ -30,7 +30,7 @@ class WorkOrderFactory extends Factory
     public function definition(): array
     {
         $received = now()->subDays(fake()->numberBetween(0, 10));
-        $token = Str::random(40);
+        $token = PublicToken::generate();
 
         return [
             // Same client for the work order and its device.
@@ -69,8 +69,8 @@ class WorkOrderFactory extends Factory
             'diagnosis_fee_note' => null,
             'notify_client' => true,
             'pickup_code' => null,
-            'public_token' => $token,
-            'public_token_hash' => hash('sha256', $token),
+            'public_token' => $token['token'],
+            'public_token_hash' => $token['hash'],
             'public_token_created_at' => $received,
         ];
     }

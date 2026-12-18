@@ -8,14 +8,14 @@ use App\Models\WorkOrder;
 /**
  * What the public link shows (docs/modulos/ordenes-de-trabajo.md 8.2, D1):
  * a closed list of fields. No client name or phone, serial, fault, diagnosis,
- * technician, notes, amounts nor password. Step 7 and the future bot reuse it.
+ * technician, notes nor password. The amounts only inside "quote", from its snapshot. Step 7 and the future bot reuse it.
  */
 final class WorkOrderPublicStatus
 {
     /**
      * @return array<string, mixed>
      */
-    public static function for(WorkOrder $order): array
+    public static function for(WorkOrder $order, ?string $token = null): array
     {
         $order->loadMissing(['device.type', 'device.brand', 'device.deviceModel']);
         $business = BusinessProfile::current();
@@ -37,6 +37,7 @@ final class WorkOrderPublicStatus
             'status_since' => $order->status_changed_at?->timezone($timezone)->format('d/m/Y'),
             'estimated_delivery_on' => $order->isOpen() ? $order->estimated_delivery_on?->format('d/m/Y') : null,
             'pickup_info' => is_string($pickup) && trim($pickup) !== '' ? trim($pickup) : null,
+            'quote' => $token === null ? null : WorkOrderPublicQuote::for($order, $token),
         ];
     }
 }

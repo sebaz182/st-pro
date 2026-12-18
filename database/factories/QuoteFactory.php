@@ -2,6 +2,11 @@
 
 namespace Database\Factories;
 
+use App\Enums\QuoteDecisionChannel;
+use App\Enums\QuoteKind;
+use App\Enums\QuoteLineKind;
+use App\Enums\QuoteStatus;
+use App\Enums\VatMode;
 use App\Models\Quote;
 use App\Models\QuoteLine;
 use App\Models\User;
@@ -14,10 +19,6 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  * log, so tests that need the real flow use the actions. Without lines the
  * amounts are 0; withLines() adds lines and keeps the amounts consistent with
  * the VAT mode (included: total = subtotal; itemized: IVA once over the subtotal).
- *
- * The state methods that set status/kind/vat_mode write the plain strings the
- * enums of the backend step will map (draft, sent, accepted, rejected,
- * superseded, expired / initial, extension / included, itemized).
  *
  * @extends Factory<Quote>
  */
@@ -35,9 +36,9 @@ class QuoteFactory extends Factory
             'number' => null,
             'revision' => 1,
             'previous_quote_id' => null,
-            'kind' => 'initial',
-            'status' => 'draft',
-            'vat_mode' => 'included',
+            'kind' => QuoteKind::Initial,
+            'status' => QuoteStatus::Draft,
+            'vat_mode' => VatMode::Included,
             'vat_rate' => null,
             'subtotal' => '0.00',
             'vat_amount' => '0.00',
@@ -62,24 +63,24 @@ class QuoteFactory extends Factory
 
     public function initial(): static
     {
-        return $this->state(fn () => ['kind' => 'initial']);
+        return $this->state(fn () => ['kind' => QuoteKind::Initial]);
     }
 
     public function extension(): static
     {
-        return $this->state(fn () => ['kind' => 'extension', 'deduction_amount' => '0.00']);
+        return $this->state(fn () => ['kind' => QuoteKind::Extension, 'deduction_amount' => '0.00']);
     }
 
     /** Final prices: no IVA breakdown. */
     public function included(): static
     {
-        return $this->state(fn () => ['vat_mode' => 'included', 'vat_rate' => null]);
+        return $this->state(fn () => ['vat_mode' => VatMode::Included, 'vat_rate' => null]);
     }
 
     /** Net prices plus IVA. */
     public function itemized(string $rate = '21.00'): static
     {
-        return $this->state(fn () => ['vat_mode' => 'itemized', 'vat_rate' => $rate]);
+        return $this->state(fn () => ['vat_mode' => VatMode::Itemized, 'vat_rate' => $rate]);
     }
 
     /** Diagnosis fee to discount from the total (initial quote with deductible fee). */
@@ -94,31 +95,31 @@ class QuoteFactory extends Factory
 
     public function draft(): static
     {
-        return $this->state(fn () => ['status' => 'draft', 'number' => null, 'snapshot' => null]);
+        return $this->state(fn () => ['status' => QuoteStatus::Draft, 'number' => null, 'snapshot' => null]);
     }
 
     public function sent(): static
     {
-        return $this->sentWith('sent');
+        return $this->sentWith(QuoteStatus::Sent);
     }
 
     public function accepted(string $channel = 'counter'): static
     {
-        return $this->sentWith('accepted', [
+        return $this->sentWith(QuoteStatus::Accepted, [
             'decided_at' => now(),
-            'decided_by' => $channel === 'public_link' ? null : User::factory(),
+            'decided_by' => $channel === QuoteDecisionChannel::PublicLink->value ? null : User::factory(),
             'decision_channel' => $channel,
-            'decision_ip' => $channel === 'public_link' ? '203.0.113.10' : null,
+            'decision_ip' => $channel === QuoteDecisionChannel::PublicLink->value ? '203.0.113.10' : null,
         ]);
     }
 
     public function rejected(string $channel = 'counter', ?string $reason = 'Le resultó caro.'): static
     {
-        return $this->sentWith('rejected', [
+        return $this->sentWith(QuoteStatus::Rejected, [
             'decided_at' => now(),
-            'decided_by' => $channel === 'public_link' ? null : User::factory(),
+            'decided_by' => $channel === QuoteDecisionChannel::PublicLink->value ? null : User::factory(),
             'decision_channel' => $channel,
-            'decision_ip' => $channel === 'public_link' ? '203.0.113.10' : null,
+            'decision_ip' => $channel === QuoteDecisionChannel::PublicLink->value ? '203.0.113.10' : null,
             'rejection_reason' => $reason,
         ]);
     }
@@ -126,13 +127,13 @@ class QuoteFactory extends Factory
     /** Replaced by a newer revision. */
     public function superseded(): static
     {
-        return $this->sentWith('superseded');
+        return $this->sentWith(QuoteStatus::Superseded);
     }
 
     /** Past its validity and marked by the daily command. */
     public function expired(): static
     {
-        return $this->sentWith('expired', [
+        return $this->sentWith(QuoteStatus::Expired, [
             'sent_at' => now()->subDays(20),
             'valid_until' => now()->subDays(5)->toDateString(),
         ]);
@@ -141,7 +142,7 @@ class QuoteFactory extends Factory
     /** Sent, but its valid_until already passed and the daily command did not run yet. */
     public function sentPastValidity(): static
     {
-        return $this->sentWith('sent', [
+        return $this->sentWith(QuoteStatus::Sent, [
             'sent_at' => now()->subDays(20),
             'valid_until' => now()->subDays(2)->toDateString(),
         ]);
@@ -197,7 +198,7 @@ class QuoteFactory extends Factory
 
                 QuoteLine::factory()->create([
                     'quote_id' => $quote->id,
-                    'kind' => $line['kind'] ?? 'part',
+                    'kind' => $line['kind'] ?? QuoteLineKind::Part->value,
                     'description' => $line['description'] ?? 'Repuesto',
                     'quantity' => $line['quantity'],
                     'unit_price' => $line['unit_price'],
@@ -207,7 +208,7 @@ class QuoteFactory extends Factory
             }
 
             $subtotal = round($subtotal, 2);
-            $vat = $quote->vat_mode === 'itemized' ? round($subtotal * (float) $quote->vat_rate / 100, 2) : 0.0;
+            $vat = $quote->vat_mode === VatMode::Itemized ? round($subtotal * (float) $quote->vat_rate / 100, 2) : 0.0;
             $total = round($subtotal + $vat, 2);
             $deduction = (float) $quote->deduction_amount;
 
@@ -225,7 +226,7 @@ class QuoteFactory extends Factory
      *
      * @param  array<string, mixed>  $extra
      */
-    private function sentWith(string $status, array $extra = []): static
+    private function sentWith(QuoteStatus $status, array $extra = []): static
     {
         return $this->state(fn (array $attrs) => [
             'status' => $status,
@@ -234,7 +235,7 @@ class QuoteFactory extends Factory
             'sent_by' => User::factory()->technician(),
             'valid_until' => now()->addDays(14)->toDateString(),
             'estimated_delivery_on' => now()->addDays(5)->toDateString(),
-            'snapshot' => ['quote' => ['kind' => $attrs['kind'] ?? 'initial', 'revision' => $attrs['revision'] ?? 1]],
+            'snapshot' => ['quote' => ['kind' => (($kind = $attrs['kind'] ?? QuoteKind::Initial) instanceof QuoteKind ? $kind->value : $kind), 'revision' => $attrs['revision'] ?? 1]],
             ...$extra,
         ]);
     }

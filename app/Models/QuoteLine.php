@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\QuoteLineKind;
 use Database\Factories\QuoteLineFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -25,6 +26,7 @@ class QuoteLine extends Model
     protected function casts(): array
     {
         return [
+            'kind' => QuoteLineKind::class,
             'quantity' => 'decimal:2',
             'unit_price' => 'decimal:2',
             'line_total' => 'decimal:2',

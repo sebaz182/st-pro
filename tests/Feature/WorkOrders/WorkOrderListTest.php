@@ -44,7 +44,7 @@ test('el listado trae las abiertas por defecto, paginado y solo con los campos d
             ->where('filters.tab', 'open')
             ->has('tabs', 7)
             ->has('orders.data.0', fn (Assert $row) => $row
-                ->hasAll(['id', 'number', 'code', 'url', 'client', 'client_mobile', 'device', 'device_type', 'technician', 'status', 'status_label', 'outcome', 'outcome_label', 'received_at', 'estimated_delivery_on', 'overdue', 'days_in_status'])));
+                ->hasAll(['id', 'number', 'code', 'url', 'client', 'client_mobile', 'device', 'device_type', 'technician', 'status', 'status_label', 'outcome', 'outcome_label', 'received_at', 'estimated_delivery_on', 'overdue', 'quote_expired', 'days_in_status'])));
 });
 
 test('el listado no manda la contraseña, el código de retiro ni el token', function () {

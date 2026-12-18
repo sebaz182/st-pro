@@ -33,6 +33,16 @@ enum ActivityEvent: string
     case DocumentRegenerated = 'document_regenerated';
     case PublicLinkRegenerated = 'public_link_regenerated';
 
+    // Quotes (workshop log).
+    case QuoteCreated = 'quote_created';
+    case QuoteSent = 'quote_sent';
+    case QuoteAccepted = 'quote_accepted';
+    case QuoteAcceptedLate = 'quote_accepted_late';
+    case QuoteRejected = 'quote_rejected';
+    case QuoteExpired = 'quote_expired';
+    case QuoteSuperseded = 'quote_superseded';
+    case QuoteDiscarded = 'quote_discarded';
+
     case Login = 'login';
     case Logout = 'logout';
     case LoginFailed = 'login_failed';
@@ -47,7 +57,9 @@ enum ActivityEvent: string
     {
         return match ($this) {
             self::Login, self::Logout, self::LoginFailed => ActivityLog::Auth,
-            self::PasswordViewed, self::EstimatedDeliveryChanged, self::DocumentRegenerated, self::PublicLinkRegenerated => ActivityLog::Workshop,
+            self::PasswordViewed, self::EstimatedDeliveryChanged, self::DocumentRegenerated, self::PublicLinkRegenerated,
+            self::QuoteCreated, self::QuoteSent, self::QuoteAccepted, self::QuoteAcceptedLate,
+            self::QuoteRejected, self::QuoteExpired, self::QuoteSuperseded, self::QuoteDiscarded => ActivityLog::Workshop,
             default => ActivityLog::Security,
         };
     }

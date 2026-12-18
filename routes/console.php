@@ -37,3 +37,10 @@ Schedule::command('backup:monitor')
     ->dailyAt('09:00')
     ->onOneServer()
     ->when(fn () => (bool) config('backup.schedule_enabled'));
+
+// Daily tasks of the workshop (quotes expire at the end of their valid_until day), time in the business time zone.
+Schedule::command('workshop:daily')
+    ->timezone($backupTimezone)
+    ->dailyAt('00:15')
+    ->withoutOverlapping()
+    ->onOneServer();

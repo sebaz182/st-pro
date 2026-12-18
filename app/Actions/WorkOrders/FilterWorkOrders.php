@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Query of the work order list: quick tabs plus filters (search, technician,
- * "Mine", overdue, received between dates) and the sort. It expects the
+ * "Mine", overdue, "quote expired", received between dates) and the sort. It expects the
  * filters already sanitized (the controller whitelists them).
  */
 class FilterWorkOrders
@@ -37,7 +37,7 @@ class FilterWorkOrders
     }
 
     /**
-     * @param  array{q?: string, tab?: string, technician_id?: int|null, mine?: bool, overdue?: bool, from?: string|null, to?: string|null, sort?: string, direction?: string}  $filters
+     * @param  array{q?: string, tab?: string, technician_id?: int|null, mine?: bool, overdue?: bool, quote_expired?: bool, from?: string|null, to?: string|null, sort?: string, direction?: string}  $filters
      * @return Builder<WorkOrder>
      */
     public function handle(User $actor, array $filters): Builder
@@ -52,12 +52,14 @@ class FilterWorkOrders
                 'client' => fn ($q) => $q->withTrashed()->select('id', 'name', 'mobile_phone', 'deleted_at'),
                 'device' => fn ($q) => $q->withTrashed()->with(['type:id,name,requires_imei', 'brand:id,name', 'deviceModel:id,name']),
                 'technician:id,name',
+                'pendingQuote',
             ])
             ->when($statuses !== null, fn (Builder $q) => $q->whereIn('status', WorkOrderStatus::valuesOf($statuses ?? [])))
             ->when($term !== '', fn (Builder $q) => $q->search($term))
             ->when(($filters['technician_id'] ?? null) !== null, fn (Builder $q) => $q->where('technician_id', $filters['technician_id']))
             ->when(! empty($filters['mine']), fn (Builder $q) => $q->forTechnician($actor))
             ->when(! empty($filters['overdue']), fn (Builder $q) => $q->overdue())
+            ->when(! empty($filters['quote_expired']), fn (Builder $q) => $q->withExpiredQuote())
             ->when(! empty($filters['from']), fn (Builder $q) => $q->where('received_at', '>=', BusinessClock::localDay($filters['from'])->utc()))
             ->when(! empty($filters['to']), fn (Builder $q) => $q->where('received_at', '<', BusinessClock::localDay($filters['to'])->addDay()->utc()));
 

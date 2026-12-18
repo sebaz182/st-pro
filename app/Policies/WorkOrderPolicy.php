@@ -48,6 +48,11 @@ class WorkOrderPolicy
         return $this->allows($actor, PermissionName::WorkOrdersDecide);
     }
 
+    public function quote(User $actor): bool
+    {
+        return $this->allows($actor, PermissionName::WorkOrdersQuote);
+    }
+
     public function cancel(User $actor): bool
     {
         return $this->allows($actor, PermissionName::WorkOrdersCancel);

@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 require_once __DIR__.'/Support.php';
+require_once dirname(__DIR__).'/Quotes/Support.php';
 
 beforeEach(function () {
     seedPermissions();
@@ -50,6 +51,7 @@ test('toda ruta work-orders.* tiene su chequeo de 403 en la matriz o en las ruta
         array_map(fn ($k) => "work-orders.{$k}", array_keys(permissionMatrix())),
         array_map(fn ($k) => "work-orders.{$k}", array_keys(documentRoutes())),
         ['work-orders.short'],
+        array_map(fn ($k) => "work-orders.quotes.{$k}", array_keys(quoteRoutes())),
     );
     $named = collect(Route::getRoutes()->getRoutes())
         ->map(fn ($r) => $r->getName())

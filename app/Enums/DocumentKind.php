@@ -9,6 +9,7 @@ namespace App\Enums;
 enum DocumentKind: string
 {
     case IntakeReceipt = 'intake_receipt';
+    case Quote = 'quote';
 
     public function label(): string
     {

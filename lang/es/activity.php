@@ -31,6 +31,14 @@ return [
         'estimated_delivery_changed' => 'Fecha tentativa de entrega cambiada',
         'document_regenerated' => 'Comprobante regenerado',
         'public_link_regenerated' => 'Link público regenerado',
+        'quote_created' => 'Presupuesto creado',
+        'quote_sent' => 'Presupuesto enviado',
+        'quote_accepted' => 'Presupuesto aceptado',
+        'quote_accepted_late' => 'Presupuesto aceptado fuera de término',
+        'quote_rejected' => 'Presupuesto rechazado',
+        'quote_expired' => 'Presupuesto vencido',
+        'quote_superseded' => 'Presupuesto reemplazado por una revisión',
+        'quote_discarded' => 'Borrador de presupuesto descartado',
     ],
 
     // Full sentence per subject type and event; falls back to "events".
@@ -88,6 +96,16 @@ return [
             'document_regenerated' => 'Se regeneró el comprobante de ingreso',
             'public_link_regenerated' => 'Se regeneró el link público (el QR impreso anterior dejó de funcionar)',
         ],
+        'quote' => [
+            'quote_created' => 'Presupuesto creado (borrador)',
+            'quote_sent' => 'Presupuesto enviado al cliente',
+            'quote_accepted' => 'Presupuesto aceptado',
+            'quote_accepted_late' => 'Presupuesto aceptado fuera de término',
+            'quote_rejected' => 'Presupuesto rechazado',
+            'quote_expired' => 'El presupuesto venció',
+            'quote_superseded' => 'Presupuesto reemplazado por una revisión',
+            'quote_discarded' => 'Borrador de presupuesto descartado',
+        ],
         'work_order_note' => [
             'created' => 'Nota interna creada',
             'updated' => 'Nota interna modificada',
@@ -117,6 +135,7 @@ return [
         'common_fault' => 'Falla frecuente',
         'work_order' => 'Orden de trabajo',
         'work_order_note' => 'Nota de orden de trabajo',
+        'quote' => 'Presupuesto',
     ],
 
     'fields' => [
@@ -167,6 +186,20 @@ return [
         'cancel_reason' => 'Motivo de la anulación',
         'notify_client' => 'Avisar al cliente',
         'body' => 'Nota',
+        'code' => 'Código',
+        'revision' => 'Revisión',
+        'kind' => 'Tipo',
+        'vat_mode' => 'Modo de IVA',
+        'vat_rate' => 'Alícuota de IVA',
+        'subtotal' => 'Subtotal',
+        'vat_amount' => 'IVA',
+        'total' => 'Total',
+        'deduction_amount' => 'Diagnóstico a descontar',
+        'amount_due' => 'Saldo a abonar',
+        'valid_until' => 'Válido hasta',
+        'channel' => 'Canal de la respuesta',
+        'reason' => 'Motivo',
+        'accepted_late' => 'Aceptado fuera de término',
     ],
 
     'context' => [

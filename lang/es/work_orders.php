@@ -49,6 +49,7 @@ return [
 
     'documents' => [
         'intake_receipt' => 'Comprobante de ingreso',
+        'quote' => 'Presupuesto',
     ],
 
     // Quick tabs of the list.

@@ -1,6 +1,8 @@
 <?php
 
 use App\Enums\DefaultRole;
+use App\Enums\QuoteKind;
+use App\Enums\QuoteStatus;
 use App\Models\Quote;
 use App\Models\QuoteLine;
 use App\Models\Role;
@@ -47,7 +49,7 @@ test('la migración del permiso es idempotente y no repone lo que el administrad
 test('la factory tiene un estado por cada estado del presupuesto', function (string $state, string $status) {
     $quote = Quote::factory()->{$state}()->create();
 
-    expect($quote->fresh()->status)->toBe($status);
+    expect($quote->fresh()->status)->toBe(QuoteStatus::from($status));
 })->with([
     ['draft', 'draft'],
     ['sent', 'sent'],
@@ -83,7 +85,7 @@ test('una ampliación no lleva deducción y una revisión copia el número', fun
     $first = Quote::factory()->rejected()->create();
     $second = Quote::factory()->revisionOf($first)->create();
 
-    expect($extension->kind)->toBe('extension')->and($extension->deduction_amount)->toBe('0.00')
+    expect($extension->kind)->toBe(QuoteKind::Extension)->and($extension->deduction_amount)->toBe('0.00')
         ->and($second->number)->toBe($first->number)->and($second->revision)->toBe(2)
         ->and($second->previous->is($first))->toBeTrue()
         ->and($first->code)->toBe('P-'.str_pad((string) $first->number, 6, '0', STR_PAD_LEFT))
@@ -127,8 +129,8 @@ test('los montos, el estado y la numeración no son asignables en masa y el snap
     $quote = Quote::factory()->sent()->withLines()->create();
     $quote->fill(['status' => 'accepted', 'total' => '1.00', 'number' => 1, 'revision' => 9, 'kind' => 'extension', 'snapshot' => ['x' => 1]]);
 
-    expect($quote->status)->toBe('sent')->and($quote->total)->not->toBe('1.00')
-        ->and($quote->revision)->toBe(1)->and($quote->kind)->toBe('initial')
+    expect($quote->status)->toBe(QuoteStatus::Sent)->and($quote->total)->not->toBe('1.00')
+        ->and($quote->revision)->toBe(1)->and($quote->kind)->toBe(QuoteKind::Initial)
         ->and($quote->toArray())->not->toHaveKeys(['snapshot', 'decision_ip']);
 });
 
@@ -159,6 +161,6 @@ test('el presupuesto se asocia a sus documentos por el alias quote', function ()
 test('el DemoSeeder crea presupuestos enviado, aceptado y vencido y deja la secuencia al día', function () {
     app(DemoSeeder::class)->run();
 
-    expect(Quote::query()->pluck('status')->unique()->sort()->values()->all())->toBe(['accepted', 'expired', 'sent'])
+    expect(Quote::query()->pluck('status')->map(fn ($status) => $status->value)->unique()->sort()->values()->all())->toBe(['accepted', 'expired', 'sent'])
         ->and((int) DB::table('sequences')->where('name', 'quotes')->value('last_value'))->toBe((int) Quote::max('number'));
 });

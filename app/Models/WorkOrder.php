@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\ActivityLog;
 use App\Enums\DevicePasswordType;
 use App\Enums\DocumentKind;
+use App\Enums\QuoteKind;
+use App\Enums\QuoteStatus;
 use App\Enums\WorkOrderOutcome;
 use App\Enums\WorkOrderStatus;
 use App\Models\Concerns\HasAuditColumns;
@@ -172,7 +174,7 @@ class WorkOrder extends Model
      */
     public function pendingQuote(): HasOne
     {
-        return $this->hasOne(Quote::class)->ofMany(['id' => 'max'], fn (Builder $q) => $q->whereIn('status', ['sent', 'expired']));
+        return $this->hasOne(Quote::class)->ofMany(['id' => 'max'], fn (Builder $q) => $q->whereIn('status', QuoteStatus::valuesOf(QuoteStatus::pending())));
     }
 
     /**
@@ -182,13 +184,33 @@ class WorkOrder extends Model
      */
     public function draftQuote(): HasOne
     {
-        return $this->hasOne(Quote::class)->ofMany(['id' => 'max'], fn (Builder $q) => $q->where('status', 'draft'));
+        return $this->hasOne(Quote::class)->ofMany(['id' => 'max'], fn (Builder $q) => $q->where('status', QuoteStatus::Draft->value));
     }
 
     /** @return HasMany<Quote, $this> */
     public function acceptedQuotes(): HasMany
     {
-        return $this->hasMany(Quote::class)->where('status', 'accepted')->orderBy('id');
+        return $this->hasMany(Quote::class)->where('status', QuoteStatus::Accepted->value)->orderBy('id');
+    }
+
+    /**
+     * The quote a new revision can be made from: the pending one while the
+     * work order is in awaiting_approval, or the last (rejected, initial) one
+     * when the work order is ready for pickup because the client rejected it.
+     */
+    public function revisableQuote(): ?Quote
+    {
+        if ($this->status === WorkOrderStatus::AwaitingApproval) {
+            return $this->quotes()->reorder()->whereIn('status', QuoteStatus::valuesOf(QuoteStatus::pending()))->latest('id')->first();
+        }
+
+        if ($this->status === WorkOrderStatus::ReadyForPickup && $this->outcome === WorkOrderOutcome::QuoteRejected) {
+            $last = $this->quotes()->reorder()->where('status', '!=', QuoteStatus::Draft->value)->latest('id')->first();
+
+            return $last?->status === QuoteStatus::Rejected && $last->kind === QuoteKind::Initial ? $last : null;
+        }
+
+        return null;
     }
 
     /** @return MorphMany<Document, $this> */
@@ -227,6 +249,23 @@ class WorkOrder extends Model
         $query->whereIn('status', WorkOrderStatus::valuesOf(WorkOrderStatus::overdueCandidates()))
             ->whereNotNull('estimated_delivery_on')
             ->where('estimated_delivery_on', '<', BusinessClock::today()->toDateString());
+    }
+
+    /**
+     * Awaiting approval with the pending quote expired: marked by the daily
+     * command or sent and past its valid_until (business time).
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeWithExpiredQuote(Builder $query): void
+    {
+        $query->where('status', WorkOrderStatus::AwaitingApproval->value)
+            ->whereHas('quotes', fn (Builder $q) => $q
+                ->where(fn (Builder $e) => $e
+                    ->where('status', QuoteStatus::Expired->value)
+                    ->orWhere(fn (Builder $s) => $s
+                        ->where('status', QuoteStatus::Sent->value)
+                        ->where('valid_until', '<', BusinessClock::today()->toDateString()))));
     }
 
     /**
@@ -324,6 +363,8 @@ class WorkOrder extends Model
         $editable = $this->canBeEdited();
         $notReady = in_array($status, WorkOrderStatus::overdueCandidates(), true);
         $diagnosing = in_array($status, [WorkOrderStatus::InDiagnosis, WorkOrderStatus::InRepair, WorkOrderStatus::WaitingParts], true);
+        $canQuote = $editable && $user->can('quote', $this);
+        $draft = $this->draftQuote;
 
         return [
             'update' => $editable && $user->can('update', $this),
@@ -336,6 +377,12 @@ class WorkOrder extends Model
             'mark_ready' => $editable && $diagnosing && $user->can('diagnose', $this),
             'withdraw' => $editable && in_array($status, [WorkOrderStatus::Received, WorkOrderStatus::InDiagnosis, WorkOrderStatus::AwaitingApproval], true) && $user->can('decide', $this),
             'cancel' => $editable && in_array($status, [WorkOrderStatus::Received, WorkOrderStatus::InDiagnosis], true) && $user->can('cancel', $this),
+            'create_quote' => $canQuote && $draft === null && $status === WorkOrderStatus::InDiagnosis,
+            'create_extension' => $canQuote && $draft === null && $status === WorkOrderStatus::InRepair,
+            'edit_quote' => $canQuote && $draft !== null && in_array($status, $draft->draftOrderStates(), true),
+            'discard_quote' => $canQuote && $draft !== null,
+            'revise_quote' => $canQuote && $draft === null && $this->revisableQuote() !== null,
+            'decide_quote' => $editable && $status === WorkOrderStatus::AwaitingApproval && $this->pendingQuote !== null && $user->can('decide', $this),
             'view_password' => $this->hasDevicePassword() && $user->can('viewPassword', $this),
             'history' => $user->can('history', $this),
             'add_note' => $user->can('update', $this),

@@ -12,6 +12,7 @@ use App\Models\Device;
 use App\Models\DeviceBrand;
 use App\Models\DeviceModel;
 use App\Models\DeviceType;
+use App\Models\Quote;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
@@ -53,6 +54,7 @@ class ActivityController extends Controller
         'common_fault' => CommonFault::class,
         'work_order' => WorkOrder::class,
         'work_order_note' => WorkOrderNote::class,
+        'quote' => Quote::class,
     ];
 
     /**

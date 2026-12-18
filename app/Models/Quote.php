@@ -3,6 +3,12 @@
 namespace App\Models;
 
 use App\Enums\ActivityLog;
+use App\Enums\DocumentKind;
+use App\Enums\QuoteDecisionChannel;
+use App\Enums\QuoteKind;
+use App\Enums\QuoteStatus;
+use App\Enums\VatMode;
+use App\Enums\WorkOrderStatus;
 use App\Models\Concerns\HasAuditColumns;
 use App\Support\AppSettings;
 use App\Support\BusinessClock;
@@ -24,18 +30,19 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * Only the editable fields of a draft are mass assignable. status, number,
  * revision, kind, the amounts, the dates and the decision fields are set by the
  * actions (forceFill or explicit assignment). Amounts are decimal strings.
- *
- * kind, status, vat_mode and decision_channel are plain strings until the
- * backend step adds their enums (QuoteKind, QuoteStatus, VatMode,
- * QuoteDecisionChannel) and the casts.
  */
 class Quote extends Model
 {
     /** @use HasFactory<QuoteFactory> */
     use HasAuditColumns, HasFactory, LogsActivity;
 
-    /** Statuses of a quote waiting for the client's answer. */
-    private const PENDING = ['sent', 'expired'];
+    /**
+     * No automatic log entries: the actions write explicit events (created,
+     * sent, accepted, ...) and saving a draft must not fill the log.
+     *
+     * @var list<string>
+     */
+    protected static $recordEvents = [];
 
     /** @var list<string> */
     protected $fillable = ['vat_mode', 'vat_rate', 'notes_for_client'];
@@ -49,6 +56,10 @@ class Quote extends Model
     protected function casts(): array
     {
         return [
+            'kind' => QuoteKind::class,
+            'status' => QuoteStatus::class,
+            'vat_mode' => VatMode::class,
+            'decision_channel' => QuoteDecisionChannel::class,
             'number' => 'integer',
             'revision' => 'integer',
             'vat_rate' => 'decimal:2',
@@ -136,7 +147,7 @@ class Quote extends Model
      */
     public function latestDocument(): ?Document
     {
-        return $this->documents()->where('type', 'quote')->latest('id')->first();
+        return $this->documents()->where('type', DocumentKind::Quote->value)->latest('id')->first();
     }
 
     // ---------------------------------------------------------------------
@@ -150,7 +161,7 @@ class Quote extends Model
      */
     public function scopePending(Builder $query): void
     {
-        $query->whereIn('status', self::PENDING);
+        $query->whereIn('status', QuoteStatus::valuesOf(QuoteStatus::pending()));
     }
 
     /**
@@ -158,21 +169,38 @@ class Quote extends Model
      */
     public function scopeDrafts(Builder $query): void
     {
-        $query->where('status', 'draft');
+        $query->where('status', QuoteStatus::Draft->value);
     }
 
     // ---------------------------------------------------------------------
     // State helpers
     // ---------------------------------------------------------------------
 
+    /**
+     * Work order states in which this draft can be edited or sent (anywhere
+     * else the screen is old). A first revision depends on its kind: initial in
+     * diagnosis, extension in repair; a later revision, where the quote it
+     * revises waits for the client's answer.
+     *
+     * @return list<WorkOrderStatus>
+     */
+    public function draftOrderStates(): array
+    {
+        if ($this->previous_quote_id !== null) {
+            return [WorkOrderStatus::AwaitingApproval, WorkOrderStatus::ReadyForPickup];
+        }
+
+        return $this->kind === QuoteKind::Extension ? [WorkOrderStatus::InRepair] : [WorkOrderStatus::InDiagnosis];
+    }
+
     public function isDraft(): bool
     {
-        return $this->status === 'draft';
+        return $this->status === QuoteStatus::Draft;
     }
 
     public function isPending(): bool
     {
-        return in_array($this->status, self::PENDING, true);
+        return $this->status?->isPending() ?? false;
     }
 
     /**
@@ -181,11 +209,11 @@ class Quote extends Model
      */
     public function isEffectivelyExpired(?\DateTimeInterface $today = null): bool
     {
-        if ($this->status === 'expired') {
+        if ($this->status === QuoteStatus::Expired) {
             return true;
         }
 
-        if ($this->status !== 'sent' || $this->valid_until === null) {
+        if ($this->status !== QuoteStatus::Sent || $this->valid_until === null) {
             return false;
         }
 

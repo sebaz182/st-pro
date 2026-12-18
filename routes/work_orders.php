@@ -11,6 +11,8 @@ use App\Http\Controllers\WorkOrders\WorkOrderNoteController;
 use App\Http\Controllers\WorkOrders\WorkOrderPasswordController;
 use App\Http\Controllers\WorkOrders\WorkOrderPrintController;
 use App\Http\Controllers\WorkOrders\WorkOrderPublicLinkController;
+use App\Http\Controllers\WorkOrders\WorkOrderQuoteActionController;
+use App\Http\Controllers\WorkOrders\WorkOrderQuoteController;
 use App\Http\Controllers\WorkOrders\WorkOrderShortLinkController;
 use App\Http\Controllers\WorkOrders\WorkOrderStatusController;
 use Illuminate\Support\Facades\Route;
@@ -71,6 +73,19 @@ Route::middleware('auth')->group(function () {
         Route::post('notes', [WorkOrderNoteController::class, 'store'])->name('work-orders.notes.store');
         Route::put('notes/{note}', [WorkOrderNoteController::class, 'update'])->name('work-orders.notes.update');
         Route::delete('notes/{note}', [WorkOrderNoteController::class, 'destroy'])->name('work-orders.notes.destroy');
+
+        // Quotes (Step 5). {quote} is resolved from $workOrder->quotes(): another work order's quote is a 404.
+        Route::post('quotes', [WorkOrderQuoteController::class, 'store'])->name('work-orders.quotes.store');
+        Route::whereNumber('quote')->prefix('quotes/{quote}')->group(function () {
+            Route::get('/', [WorkOrderQuoteController::class, 'show'])->name('work-orders.quotes.show');
+            Route::get('edit', [WorkOrderQuoteController::class, 'edit'])->name('work-orders.quotes.edit');
+            Route::put('/', [WorkOrderQuoteController::class, 'update'])->name('work-orders.quotes.update');
+            Route::delete('/', [WorkOrderQuoteController::class, 'destroy'])->name('work-orders.quotes.destroy');
+            Route::post('send', [WorkOrderQuoteActionController::class, 'send'])->name('work-orders.quotes.send');
+            Route::post('revise', [WorkOrderQuoteActionController::class, 'revise'])->name('work-orders.quotes.revise');
+            Route::post('accept', [WorkOrderQuoteActionController::class, 'accept'])->name('work-orders.quotes.accept');
+            Route::post('reject', [WorkOrderQuoteActionController::class, 'reject'])->name('work-orders.quotes.reject');
+        });
     });
 });
 

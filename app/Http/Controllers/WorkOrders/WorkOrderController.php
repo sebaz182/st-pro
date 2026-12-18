@@ -7,12 +7,15 @@ use App\Actions\WorkOrders\CreateWorkOrder;
 use App\Actions\WorkOrders\FilterWorkOrders;
 use App\Actions\WorkOrders\ListClientDevices;
 use App\Actions\WorkOrders\UpdateWorkOrderIntake;
+use App\Enums\WorkOrderStatus;
+use App\Http\Concerns\PresentsQuotes;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\WorkOrders\StoreWorkOrderRequest;
 use App\Http\Requests\WorkOrders\UpdateWorkOrderIntakeRequest;
 use App\Models\Client;
 use App\Models\Device;
 use App\Models\Document;
+use App\Models\Quote;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderNote;
@@ -36,6 +39,8 @@ use Throwable;
  */
 class WorkOrderController extends Controller
 {
+    use PresentsQuotes;
+
     private const PER_PAGE = 15;
 
     private const SORTS = ['number', 'received_at'];
@@ -60,6 +65,7 @@ class WorkOrderController extends Controller
                 'device' => $order->device?->name,
                 'device_type' => $order->device?->type?->name,
                 'technician' => $order->technician?->name,
+                'quote_expired' => $order->status === WorkOrderStatus::AwaitingApproval && $order->pendingQuote?->isEffectivelyExpired() === true,
                 'status' => $order->status->value,
                 'status_label' => $order->status->label(),
                 'outcome' => $order->outcome?->value,
@@ -133,6 +139,9 @@ class WorkOrderController extends Controller
             'creator:id,name',
             'statusChanges.changedBy:id,name',
             'documents.creator:id,name',
+            'quotes.lines',
+            'quotes.sentBy:id,name',
+            'quotes.decidedBy:id,name',
         ]);
 
         $actions = $workOrder->availableActions($actor);
@@ -232,6 +241,11 @@ class WorkOrderController extends Controller
                 : [],
             'outcomes' => $this->outcomesFor($workOrder),
             'can' => $actions,
+            'quotes' => $workOrder->quotes->sortByDesc('id')->values()
+                ->map(fn (Quote $quote) => $this->presentQuote($quote, $workOrder, $actor))->all(),
+            'quote_urls' => [
+                'store' => $actions['create_quote'] || $actions['create_extension'] ? route('work-orders.quotes.store', $workOrder) : null,
+            ],
             // Latest document of each kind first; the latest of a kind is the valid one.
             'documents' => $this->documents($workOrder),
             'urls' => [
@@ -349,7 +363,7 @@ class WorkOrderController extends Controller
     /**
      * Query string filters, sanitized against whitelists (invalid values are ignored).
      *
-     * @return array{q: string, tab: string, technician_id: int|null, mine: bool, overdue: bool, from: string|null, to: string|null, sort: string, direction: string}
+     * @return array{q: string, tab: string, technician_id: int|null, mine: bool, overdue: bool, quote_expired: bool, from: string|null, to: string|null, sort: string, direction: string}
      */
     private function filters(Request $request): array
     {
@@ -364,6 +378,7 @@ class WorkOrderController extends Controller
             'technician_id' => $this->idParam($request, 'technician'),
             'mine' => $request->boolean('mine'),
             'overdue' => $request->boolean('overdue'),
+            'quote_expired' => $request->boolean('quote_expired'),
             'from' => $this->dateParam($request->query('from')),
             'to' => $this->dateParam($request->query('to')),
             'sort' => is_string($sort) && in_array($sort, self::SORTS, true) ? $sort : 'number',

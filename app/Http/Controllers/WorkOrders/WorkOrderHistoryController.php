@@ -4,6 +4,7 @@ namespace App\Http\Controllers\WorkOrders;
 
 use App\Http\Concerns\PresentsActivity;
 use App\Http\Controllers\Controller;
+use App\Models\Quote;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderNote;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,18 +28,24 @@ class WorkOrderHistoryController extends Controller
         $noteIds = $workOrder->notes()->withTrashed()->pluck('id');
         $orderType = $workOrder->getMorphClass();
         $noteType = (new WorkOrderNote)->getMorphClass();
+        $quoteType = (new Quote)->getMorphClass();
 
         $activities = Activity::query()
             ->where(fn (Builder $q) => $q
                 ->where(fn (Builder $o) => $o->where('subject_type', $orderType)->where('subject_id', $workOrder->id))
-                ->orWhere(fn (Builder $n) => $n->where('subject_type', $noteType)->whereIn('subject_id', $noteIds)))
+                ->orWhere(fn (Builder $n) => $n->where('subject_type', $noteType)->whereIn('subject_id', $noteIds))
+                ->orWhere(fn (Builder $c) => $c->where('subject_type', $quoteType)->where('properties->work_order_id', $workOrder->id)))
             ->with('causer:id,name')
             ->latest('id')
             ->paginate(self::PER_PAGE)
             ->withQueryString()
             ->through(fn (Activity $activity) => $this->presentActivity(
                 $activity,
-                $activity->subject_type === $noteType ? 'work_order_note' : 'work_order',
+                match ($activity->subject_type) {
+                    $noteType => 'work_order_note',
+                    $quoteType => 'quote',
+                    default => 'work_order',
+                },
             ));
 
         return Inertia::render('work-orders/History', [

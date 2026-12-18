@@ -55,8 +55,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions) {
         // Never flash passwords to the session ("old input") when a
         // validation fails. Inertia forms keep their own state, so nothing
-        // reads them back.
-        $exceptions->dontFlash(['current_password', 'password', 'password_confirmation']);
+        // reads them back. The device password of a work order is a secret
+        // too: the session payload is stored unencrypted in the database.
+        $exceptions->dontFlash(['current_password', 'password', 'password_confirmation', 'device_password']);
 
         // The work order changed under the user's feet: 409 for JSON, back with a message otherwise.
         $exceptions->render(function (StaleWorkOrderException $e, Request $request) {

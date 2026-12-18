@@ -26,8 +26,10 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * Work order (docs/modulos/ordenes-de-trabajo.md 2.2). Has soft deletes but no
  * delete route: a work order with an error is cancelled, not deleted.
  *
- * status, outcome, diagnosis_fee and the public token / pickup code are NOT
- * mass assignable: only the actions set them.
+ * status, outcome, diagnosis_fee, the technician, the diagnosis and closing
+ * fields (diagnosis, estimated_delivery_on, work_performed, ready_at,
+ * cancel_*) and the public token / pickup code are NOT mass assignable: only
+ * the actions set them (forceFill or explicit assignment).
  */
 class WorkOrder extends Model
 {
@@ -38,7 +40,6 @@ class WorkOrder extends Model
     protected $fillable = [
         'client_id',
         'device_id',
-        'technician_id',
         'brought_by_name',
         'brought_by_phone',
         'problem_description',
@@ -51,9 +52,6 @@ class WorkOrder extends Model
         'device_password',
         'device_password_type',
         'diagnosis_fee_note',
-        'diagnosis',
-        'estimated_delivery_on',
-        'work_performed',
         'notify_client',
     ];
 

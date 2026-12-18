@@ -18,6 +18,10 @@ return [
     'nav' => [
         'platform' => 'Plataforma',
         'operation' => 'Operación',
+        'work_orders' => 'Órdenes de trabajo',
+        'new_intake' => 'Nuevo ingreso',
+        'workshop' => 'Taller',
+        'install_app' => 'Instalar en este equipo',
         'clients' => 'Clientes',
         'devices' => 'Equipos',
         'administration' => 'Administración',
@@ -187,6 +191,25 @@ return [
             'title' => 'Apariencia',
             'description' => 'Elegí cómo querés ver el sistema. Se guarda en tu usuario y te sigue en cualquier equipo',
         ],
+    ],
+
+    // Change history shared by the history screens.
+    'history' => [
+        'before' => 'Antes',
+        'after' => 'Después',
+        'by' => 'por :name',
+        'no_causer' => 'por el sistema',
+        'empty' => 'Todavía no hay cambios registrados.',
+    ],
+
+    // Install the app (PWA).
+    'pwa' => [
+        'ios_title' => 'Instalar en tu iPhone o iPad',
+        'ios_description' => 'Se agrega a la pantalla de inicio y se abre como una aplicación.',
+        'ios_step_share' => 'Tocá el botón Compartir de Safari (el cuadrado con la flecha hacia arriba).',
+        'ios_step_add' => 'Elegí "Agregar a inicio".',
+        'ios_step_confirm' => 'Confirmá con "Agregar".',
+        'ios_close' => 'Entendido',
     ],
 
 ];

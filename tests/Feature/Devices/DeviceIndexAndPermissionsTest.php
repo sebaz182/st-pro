@@ -137,7 +137,7 @@ test('cada permiso de órdenes de trabajo declara sus roles', function () {
 test('el grupo Órdenes de trabajo aparece en la matriz de roles', function () {
     $this->actingAs($this->admin)->get(route('roles.create'))
         ->assertInertia(fn (Assert $page) => $page->where('permissions', fn ($groups) => collect($groups)->contains(
-            fn ($group) => $group['group'] === 'work_orders' && $group['label'] === 'Órdenes de trabajo' && count($group['permissions']) === 3,
+            fn ($group) => $group['group'] === 'work_orders' && $group['label'] === 'Órdenes de trabajo' && count($group['permissions']) === 10,
         )));
 });
 

@@ -10,7 +10,8 @@
  * response >= 400 of a page or Inertia request, failed request, or a
  * translation key shown as text (for example "users.index.title").
  *
- * It reads, except in the Clientes and Equipos steps (they create clients, a phone, a brand and a type with a unique
+ * It reads, except in the Clientes, Equipos and Órdenes de trabajo steps (the last one creates a client, a device and one
+ * work order, which stays in the database as "Lista para retirar": orders are never deleted) (they create clients, a phone, a brand and a type with a unique
  * timestamp suffix and deactivate them at the end) and in three steps that change a setting and put it back as it
  * was: the business name (Configuración > Negocio), the Agenda module (off and
  * on again) and the theme of the user (each theme, then the original one).
@@ -57,6 +58,8 @@ const steps = [];
 /** @type {{ step: string, kind: string, detail: string }[]} */
 const problems = [];
 let currentStep = 'inicio';
+/** URLs a step loads on purpose to check an error response: not reported as problems. */
+const expectedErrorUrls = new Set();
 
 function problem(kind, detail) {
     problems.push({ step: currentStep, kind, detail });
@@ -88,6 +91,10 @@ page.on('pageerror', (error) => problem('error de JavaScript', error.message));
 
 page.on('console', (message) => {
     if (message.type() === 'error') {
+        if (expectedErrorUrls.has(message.location()?.url)) {
+            return;
+        }
+
         const location = message.location()?.url ? ` (${message.location().url})` : '';
         problem('error de consola', `${message.text()}${location}`);
     }
@@ -99,6 +106,10 @@ page.on('response', (response) => {
     const url = response.url();
     const isApp = url.startsWith(baseOrigin);
     const isPageOrXhr = ['document', 'xhr', 'fetch'].includes(request.resourceType());
+
+    if (expectedErrorUrls.has(url)) {
+        return;
+    }
 
     if (status >= 500 || (isApp && isPageOrXhr && status >= 400)) {
         problem(`HTTP ${status}`, `${request.method()} ${url}`);
@@ -147,7 +158,7 @@ async function assertNoRawKeys() {
     const raw = await page.evaluate(() => {
         const text = document.body.innerText;
         const matches = text.match(
-            /\b(?:ui|clients|devices|catalog|users|roles|activity|permissions|auth|invitations|passwords|validation|settings|business|modules)\.[a-z_]+(?:\.[a-z_]+)*\b/g,
+            /\b(?:ui|clients|devices|catalog|users|roles|activity|permissions|auth|invitations|passwords|validation|settings|business|modules|work_orders)\.[a-z_]+(?:\.[a-z_]+)*\b/g,
         );
 
         return matches ?? [];
@@ -223,7 +234,12 @@ await step('menú: Configuración se despliega y se pliega', async () => {
 
     const toggle = '[data-nav-group="settings"]';
     const expanded = () => page.$eval(toggle, (element) => element.getAttribute('aria-expanded'));
-    const childVisible = () => page.evaluate(() => [...document.querySelectorAll('nav a')].some((link) => link.getAttribute('href')?.endsWith('/settings/business') && link.offsetParent !== null));
+    const childVisible = () =>
+        page.evaluate(() =>
+            [...document.querySelectorAll('nav a')].some(
+                (link) => link.getAttribute('href')?.endsWith('/settings/business') && link.offsetParent !== null,
+            ),
+        );
 
     if ((await expanded()) !== 'false' || (await childVisible())) {
         throw new Error('Configuración debería empezar plegado en el inicio');
@@ -689,6 +705,242 @@ await step('configuración de equipos: crear un tipo de prueba y editar su check
     }
 
     await clickButton('Cancelar', 'dialog');
+});
+
+// ---------------------------------------------------------------------------
+// Órdenes de trabajo. One full circuit with a new client and a new device,
+// all created through the screens. The client carries the unique suffix, so the
+// last Clientes step deactivates it; the work order itself stays (orders are
+// never deleted: they are only cancelled) and shows up as "Lista para retirar".
+// ---------------------------------------------------------------------------
+const orderClientName = `QA OT Cliente ${stamp}`;
+const orderClientMobile = `11 7${tail.slice(0, 3)}-${tail.slice(3)}`;
+const orderImei = makeImei(String(Number(stamp) + 7));
+let orderPath = null;
+let orderNumber = null;
+
+/** dd/mm/aaaa of a day some days from now (the date fields read that format). */
+function dateInDays(days) {
+    const date = new Date(Date.now() + days * 86400000);
+
+    return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
+}
+
+/** Opens a selector of the device form and chooses its first option. */
+async function pickFirstOption(id) {
+    await page.click(`#${id}`);
+    await page.waitForSelector('[role="listbox"]');
+    const [option] = await page.$$('xpath/.//*[@role="option"]');
+
+    if (!option) {
+        throw new Error(`No hay opciones en ${id}`);
+    }
+
+    await option.click();
+    await page.waitForFunction(() => document.querySelector('[role="listbox"]') === null);
+}
+
+/** Clicks an action of the order card (desktop toolbar) and waits for the dialog it opens. */
+async function clickOrderAction(text) {
+    const [button] = await page.$$(`xpath/.//*[@role="toolbar"]//*[self::button or self::a][contains(normalize-space(.), "${text}")]`);
+
+    if (!button) {
+        throw new Error(`La barra de acciones no ofrece "${text}"`);
+    }
+
+    await button.click();
+}
+
+/** Fetches a URL of the app with the session of the page; returns its status, content type and start of the body. */
+async function fetchInPage(url) {
+    return page.evaluate(async (target) => {
+        const response = await fetch(target, { credentials: 'include' });
+        const body = await response.text();
+
+        return { status: response.status, type: response.headers.get('content-type') ?? '', body: body.slice(0, 200000) };
+    }, url);
+}
+
+await step('órdenes: ingreso completo con cliente y equipo nuevos', async () => {
+    await visit('/work-orders', 'work-orders/Index');
+    await visit('/work-orders/create', 'work-orders/Create');
+
+    // New client from the dialog of the form.
+    await clickButton('Cliente nuevo');
+    await waitForDialog('de cliente nuevo');
+    await page.type('#quick-name', orderClientName);
+    await page.type('#quick-mobile', orderClientMobile);
+    await clickButton('Crear cliente', 'dialog');
+    await waitForDialogClosed();
+    await waitForText(orderClientName);
+
+    // With no devices the form goes straight to "Equipo nuevo".
+    await page.waitForSelector('#intake-device-type');
+    await pickOption('intake-device-type', 'Celular');
+    await pickFirstOption('intake-device-brand');
+    await page.type('#intake-device-serial', orderImei);
+
+    await page.type('textarea[id$="-problem"]', 'No enciende (prueba de navegador)');
+    await page.type('textarea[id$="-condition"]', 'Rayones leves en la tapa');
+    await assertNoRawKeys();
+    await page.click('form button[type="submit"]');
+
+    // Straight to the card, with the print dialog open.
+    await waitForComponent('work-orders/Show');
+    await waitForDialog('de impresión tras el ingreso');
+    orderPath = new URL(page.url()).pathname;
+    orderNumber = decodeURIComponent(orderPath.split('/').pop() ?? '');
+
+    if (!page.url().includes('print=intake') && !(await page.evaluate(() => document.body.innerText.includes('Abrir comprobante')))) {
+        throw new Error('Después del ingreso no se abrió el diálogo de impresión');
+    }
+});
+
+await step('órdenes: diálogo de impresión, comprobante A4 y etiqueta única', async () => {
+    const dialogText = await page.$eval('[role="dialog"]', (element) => element.innerText);
+
+    for (const expected of [
+        'Comprobante de ingreso (A4)',
+        'Dos copias',
+        'Etiqueta del equipo',
+        'Una etiqueta',
+        'Abrir comprobante',
+        'Abrir etiqueta',
+    ]) {
+        if (!dialogText.includes(expected)) {
+            throw new Error(`El diálogo de impresión no muestra "${expected}"`);
+        }
+    }
+
+    if (/t[eé]rmic[oa] del comprobante|ticket/i.test(dialogText)) {
+        throw new Error('El diálogo ofrece un ticket térmico del comprobante (el diseño no lo tiene)');
+    }
+
+    const links = await page.$$eval('[role="dialog"] a', (anchors) =>
+        anchors.map((a) => ({ text: a.innerText.trim(), href: a.href, target: a.target })),
+    );
+    const receipt = links.find((link) => link.text.includes('Abrir comprobante'));
+    const label = links.find((link) => link.text.includes('Abrir etiqueta'));
+
+    if (!receipt || !label || receipt.target !== '_blank' || label.target !== '_blank') {
+        throw new Error('Faltan los links del comprobante y la etiqueta, o no abren en una pestaña nueva');
+    }
+
+    const pdf = await fetchInPage(receipt.href);
+
+    if (pdf.status !== 200 || !pdf.type.includes('pdf') || !pdf.body.startsWith('%PDF')) {
+        throw new Error(`El comprobante no es un PDF (HTTP ${pdf.status}, ${pdf.type})`);
+    }
+
+    const html = await fetchInPage(label.href);
+
+    if (html.status !== 200 || !html.type.includes('html') || !html.body.includes('@page')) {
+        throw new Error(`La etiqueta HTML no trae @page (HTTP ${html.status}, ${html.type})`);
+    }
+
+    if ((html.body.match(/class="page"/g) ?? []).length > 1) {
+        throw new Error('La etiqueta sale más de una vez en la hoja');
+    }
+
+    const labelPdf = links.find((link) => link.text.includes('Etiqueta en PDF'));
+    const labelFile = labelPdf ? await fetchInPage(labelPdf.href) : null;
+
+    if (!labelFile || labelFile.status !== 200 || !labelFile.body.startsWith('%PDF')) {
+        throw new Error('La etiqueta en PDF no se sirve');
+    }
+
+    await clickButton('Listo', 'dialog');
+    await waitForDialogClosed();
+});
+
+await step('órdenes: tomar, diagnosticar y marcar lista sin reparación', async () => {
+    await clickOrderAction('Tomar');
+    await waitForText('En diagnóstico');
+
+    await clickOrderAction('Diagnóstico');
+    await waitForDialog('de diagnóstico');
+    await page.type('[role="dialog"] textarea', 'Placa base sin respuesta (prueba de navegador)');
+    await page.type('[role="dialog"] [data-date-input] input', dateInDays(3));
+    await clickButton('Guardar diagnóstico', 'dialog');
+    await waitForDialogClosed();
+    await waitForText('Placa base sin respuesta');
+
+    await clickOrderAction('Marcar lista');
+    await waitForDialog('de marcar lista');
+    await page.click('[role="dialog"] [role="combobox"]');
+    await page.waitForSelector('[role="listbox"]');
+    const [outcome] = await page.$$('xpath/.//*[@role="option"][contains(normalize-space(.), "No tiene reparación")]');
+
+    if (!outcome) {
+        throw new Error('El diálogo no ofrece "No tiene reparación" desde el diagnóstico');
+    }
+
+    await outcome.click();
+    await page.type('[role="dialog"] textarea', 'Sin arreglo posible');
+    await clickButton('Marcar lista', 'dialog');
+    await waitForDialogClosed();
+    await waitForText('Lista para retirar');
+    await assertNoRawKeys();
+});
+
+await step('órdenes: /ot/{número}, listado y página pública', async () => {
+    // The internal QR: it lands on the card.
+    await page.goto(`${BASE_URL}/ot/${encodeURIComponent(orderNumber)}`, { waitUntil: 'networkidle0' });
+    await waitForComponent('work-orders/Show');
+
+    if (new URL(page.url()).pathname !== orderPath) {
+        throw new Error(`/ot/${orderNumber} no llevó a la ficha: ${page.url()}`);
+    }
+
+    // The list finds it by the client.
+    await visit(`/work-orders?tab=all&q=${encodeURIComponent(orderClientName)}`, 'work-orders/Index');
+    await waitForText(orderClientName);
+
+    // The public page (the one the QR of the client copy opens).
+    await visit(orderPath, 'work-orders/Show');
+    const publicUrl = await page.$$eval('a[href*="/r/"]', (anchors) => anchors[0]?.href ?? null);
+
+    if (publicUrl === null) {
+        throw new Error('La ficha no muestra el link público');
+    }
+
+    const response = await page.goto(publicUrl, { waitUntil: 'networkidle0' });
+    const text = await page.evaluate(() => document.body.innerText);
+
+    if (response?.status() !== 200 || !text.includes('Lista para retirar')) {
+        throw new Error(`La página pública no muestra el estado (HTTP ${response?.status()})`);
+    }
+
+    for (const forbidden of [orderClientName, orderClientMobile, orderImei, 'Placa base', 'Sin arreglo']) {
+        if (text.includes(forbidden)) {
+            throw new Error(`La página pública muestra un dato privado: ${forbidden}`);
+        }
+    }
+
+    // Any other token is a uniform 404.
+    const missingUrl = `${BASE_URL}/r/${'A'.repeat(43)}`;
+    expectedErrorUrls.add(missingUrl);
+    const missing = await page.goto(missingUrl, { waitUntil: 'networkidle0' });
+
+    if (missing?.status() !== 404) {
+        throw new Error(`Un token inexistente no da 404 (HTTP ${missing?.status()})`);
+    }
+});
+
+await step('órdenes: Configuración > Taller y PWA', async () => {
+    await visit('/settings/workshop', 'settings/Workshop');
+
+    const manifest = await fetchInPage('/manifest.webmanifest');
+
+    if (manifest.status !== 200 || !manifest.body.includes('"name"')) {
+        throw new Error('El manifest de la PWA no se sirve');
+    }
+
+    for (const path of ['/pwa/icon-192.png', '/sw.js']) {
+        if ((await fetchInPage(path)).status !== 200) {
+            throw new Error(`${path} no se sirve`);
+        }
+    }
 });
 
 await step('clientes: dar de baja los creados por la prueba', async () => {

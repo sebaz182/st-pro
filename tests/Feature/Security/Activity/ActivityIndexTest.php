@@ -77,6 +77,8 @@ test('ofrece las opciones de los filtros', function () {
                 ['value' => 'device_model', 'label' => 'Modelo'],
                 ['value' => 'device', 'label' => 'Equipo'],
                 ['value' => 'common_fault', 'label' => 'Falla frecuente'],
+                ['value' => 'work_order', 'label' => 'Orden de trabajo'],
+                ['value' => 'work_order_note', 'label' => 'Nota de orden de trabajo'],
             ])
             ->has('events', count(ActivityEvent::cases()))
             ->where('logs', [

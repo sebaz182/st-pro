@@ -1,7 +1,7 @@
 import type { CatalogBrand, CatalogModel, CatalogOptions } from '@/types';
 
 /** Laravel sets the XSRF-TOKEN cookie; it is sent back as a header on same-origin requests. */
-function xsrfToken(): string {
+export function xsrfToken(): string {
     const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
 
     return match ? decodeURIComponent(match[1]) : '';

@@ -11,18 +11,26 @@ use App\Models\Device;
 use App\Models\DeviceBrand;
 use App\Models\DeviceModel;
 use App\Models\DeviceType;
+use App\Models\Document;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
+use App\Models\WorkOrder;
+use App\Models\WorkOrderNote;
 use App\Policies\ActivityPolicy;
 use App\Policies\BusinessProfilePolicy;
 use App\Policies\ClientPolicy;
 use App\Policies\DeviceCatalogPolicy;
 use App\Policies\DevicePolicy;
+use App\Policies\DocumentPolicy;
 use App\Policies\ModulePolicy;
+use App\Policies\WorkOrderNotePolicy;
+use App\Policies\WorkOrderPolicy;
+use App\Policies\WorkshopSettingsPolicy;
 use App\Support\AppSettings;
 use App\Support\DestructiveCommandGuard;
 use App\Support\Mail\MailSafety;
+use App\Support\WorkshopSettings;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Database\Eloquent\Model;
@@ -75,6 +83,9 @@ class AppServiceProvider extends ServiceProvider
             'device_model' => DeviceModel::class,
             'device' => Device::class,
             'common_fault' => CommonFault::class,
+            'work_order' => WorkOrder::class,
+            'work_order_note' => WorkOrderNote::class,
+            'document' => Document::class,
         ]);
 
         // Minimum 8 characters; in production also mixed case, numbers and
@@ -93,6 +104,13 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('password', fn (Request $request) => Limit::perMinute(6)->by(
             ($request->user()?->getAuthIdentifier() ?? $request->ip()).'|'.$request->path(),
         ));
+
+        // Work order documents and label: 30 per minute per user; regenerating
+        // the receipt or the public link: 10 per minute; the public status
+        // page: 30 per minute per IP. One counter per name.
+        RateLimiter::for('work-order-documents', fn (Request $request) => Limit::perMinute(30)->by('wod|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
+        RateLimiter::for('work-order-regenerate', fn (Request $request) => Limit::perMinute(10)->by('wor|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
+        RateLimiter::for('public-status', fn (Request $request) => Limit::perMinute(30)->by('ps|'.$request->ip()));
 
         // Guest forms (forgot password, reset password, accept invitation):
         // 6 per minute per IP, with one counter per form.
@@ -151,6 +169,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Client::class, ClientPolicy::class);
         Gate::policy(Module::class, ModulePolicy::class);
         Gate::policy(Device::class, DevicePolicy::class);
+        Gate::policy(WorkOrder::class, WorkOrderPolicy::class);
+        Gate::policy(WorkOrderNote::class, WorkOrderNotePolicy::class);
+        Gate::policy(Document::class, DocumentPolicy::class);
+        Gate::policy(WorkshopSettings::class, WorkshopSettingsPolicy::class);
         foreach ([DeviceType::class, DeviceBrand::class, DeviceModel::class, CommonFault::class] as $catalogModel) {
             Gate::policy($catalogModel, DeviceCatalogPolicy::class);
         }

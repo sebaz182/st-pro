@@ -1,7 +1,21 @@
 import { usePermissions } from '@/composables/usePermissions';
 import type { NavGroup, NavItem } from '@/types';
 import { trans } from 'laravel-vue-i18n';
-import { Activity, Blocks, Building2, LayoutGrid, MonitorSmartphone, Settings, ShieldCheck, Smartphone, Users, UsersRound } from 'lucide-vue-next';
+import {
+    Activity,
+    Blocks,
+    Building2,
+    CirclePlus,
+    ClipboardList,
+    LayoutGrid,
+    MonitorSmartphone,
+    Settings,
+    ShieldCheck,
+    Smartphone,
+    Users,
+    UsersRound,
+    Wrench,
+} from 'lucide-vue-next';
 import { computed } from 'vue';
 
 /**
@@ -12,7 +26,7 @@ import { computed } from 'vue';
 export function useNavigation() {
     const { can } = usePermissions();
 
-    // Items of Configuración. Taller and Agenda are added here when those modules exist.
+    // Items of Configuración. Agenda is added here when that module exists.
     const settingsChildren = (): NavItem[] => [
         { title: trans('ui.nav.business'), href: route('business.edit', undefined, false), icon: Building2, permission: 'settings.business' },
         {
@@ -20,6 +34,12 @@ export function useNavigation() {
             href: route('catalog.types.index', undefined, false),
             match: '/settings/devices',
             icon: MonitorSmartphone,
+            permission: 'settings.workshop',
+        },
+        {
+            title: trans('ui.nav.workshop'),
+            href: route('workshop-settings.edit', undefined, false),
+            icon: Wrench,
             permission: 'settings.workshop',
         },
         { title: trans('ui.nav.modules'), href: route('modules.index', undefined, false), icon: Blocks, permission: 'settings.modules' },
@@ -38,9 +58,21 @@ export function useNavigation() {
                 items: visible([{ title: trans('ui.nav.dashboard'), href: route('dashboard', undefined, false), icon: LayoutGrid }]),
             },
             {
-                // Main operation: Órdenes de trabajo, Agenda, etc. are added here when those modules exist.
+                // Main operation: Agenda, etc. are added here when those modules exist.
                 label: trans('ui.nav.operation'),
                 items: visible([
+                    {
+                        title: trans('ui.nav.work_orders'),
+                        href: route('work-orders.index', undefined, false),
+                        icon: ClipboardList,
+                        permission: 'work_orders.view',
+                    },
+                    {
+                        title: trans('ui.nav.new_intake'),
+                        href: route('work-orders.create', undefined, false),
+                        icon: CirclePlus,
+                        permission: 'work_orders.create',
+                    },
                     { title: trans('ui.nav.clients'), href: route('clients.index', undefined, false), icon: UsersRound, permission: 'clients.view' },
                     {
                         title: trans('ui.nav.devices'),

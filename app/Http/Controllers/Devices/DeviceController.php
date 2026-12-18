@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Devices;
 use App\Actions\Catalog\BuildCatalogOptions;
 use App\Actions\Devices\CreateDevice;
 use App\Actions\Devices\UpdateDevice;
+use App\Actions\WorkOrders\BuildWorkOrdersTab;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Devices\StoreDeviceRequest;
 use App\Http\Requests\Devices\UpdateDeviceRequest;
@@ -66,7 +67,7 @@ class DeviceController extends Controller
         ]);
     }
 
-    public function show(Request $request, Device $device): Response
+    public function show(Request $request, Device $device, BuildWorkOrdersTab $workOrdersTab): Response
     {
         $this->authorize('view', $device);
 
@@ -107,8 +108,7 @@ class DeviceController extends Controller
                 'deleted' => (bool) $device->client?->trashed(),
                 'url' => $canViewClient && $device->client && ! $device->client->trashed() ? route('clients.show', $device->client) : null,
             ],
-            // Step 4 fills the work orders of the device.
-            'work_orders' => ['status' => 'pending', 'items' => []],
+            'work_orders' => $workOrdersTab->handle($device->workOrders(), $actor, route('work-orders.create', ['client' => $device->client_id, 'device' => $device->id])),
             'can' => [
                 'update' => $actor->can('update', Device::class),
             ],

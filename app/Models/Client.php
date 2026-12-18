@@ -157,6 +157,12 @@ class Client extends Model
         $query->where('type', $type instanceof ClientType ? $type->value : $type);
     }
 
+    /** @return HasMany<WorkOrder, $this> */
+    public function workOrders(): HasMany
+    {
+        return $this->hasMany(WorkOrder::class);
+    }
+
     /** @return HasMany<Device, $this> */
     public function devices(): HasMany
     {
@@ -164,13 +170,12 @@ class Client extends Model
     }
 
     /**
-     * Open work orders of the client. Extension point of the delete warning
-     * (docs 5: a client with open OTs can be removed, with a notice). Pending
-     * for Step 4: it will count the open work orders when they exist.
+     * Open work orders of the client (not delivered nor cancelled). Used by
+     * the delete warning (docs 5: a client with open OTs can be removed, with a notice).
      */
     public function openWorkOrdersCount(): int
     {
-        return 0;
+        return $this->workOrders()->open()->count();
     }
 
     public function getActivitylogOptions(): LogOptions

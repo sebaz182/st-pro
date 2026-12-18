@@ -29,8 +29,7 @@ return [
         'vat_mode' => 'included', // included | itemized
         'vat_rate' => 21,
         'prices_text' => 'Precios con IVA incluido',
-        'intake_receipt_format' => 'a4', // a4 | thermal
-        'thermal_width_mm' => 80,
+        'intake_checklist_required' => false,
         'public_quote_decision' => true,
         'pickup_reminder_days' => 7,
         'abandon_warning_days' => 15,
@@ -40,7 +39,6 @@ return [
         'payment_methods' => ['cash', 'transfer', 'debit', 'credit', 'mercado_pago'],
         'label_width_mm' => 62,
         'label_height_mm' => 29,
-        'label_copies' => 1,
         'intake_terms' => null,
         'warranty_terms' => null,
         'pickup_info' => null,

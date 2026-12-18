@@ -45,7 +45,7 @@ ST Pro es un sistema chico y configurable para **servicios técnicos de reparaci
 | Presupuestos | Con aprobación del cliente |
 | Garantía | Definida en este documento (sección 11) |
 | IVA en presupuestos | **Configurable** en Configuración → Taller: precios finales con texto, o IVA discriminado con alícuota (sección 8) |
-| Ticket térmico | **En v1**: comprobante de ingreso en ticket térmico, con QR que identifica el equipo y abre la OT desde el celular (sección 15) |
+| Etiqueta térmica | **En v1**: etiqueta térmica para pegar en el equipo, con QR que lo identifica y abre la OT desde el celular. El comprobante de ingreso sale solo en A4 (sección 15) |
 | Hosting | **Todo individual**: cada cliente en su propio servidor, sin compartir infraestructura (secciones 17 y 18) |
 | Repositorio | Repo privado propio `st-pro` en GitHub |
 | Nombres técnicos | Carpeta `C:\laragon\www\st-pro`, URL local `http://st-pro.test`, base `st_pro`, base de tests `st_pro_test` |
@@ -285,7 +285,7 @@ Hay dos niveles: **la empresa define su identidad** (color de marca y un tema pr
 
 - `app.blade.php` imprime `<style id="brand-theme">` con tres bloques: `:root` (claro con marca), `.dark` (oscuro con marca) y `.theme-brand` (tema de la empresa), y pone la clase del tema del usuario en `<html>` desde la cookie, **sin parpadeo**.
 - `useAppearance` (del starter kit) se amplía a los cuatro temas y sincroniza con el servidor. `useBrandTheme` actualiza las variables en cada navegación de Inertia, siempre con `textContent`, nunca `innerHTML`.
-- **Fuera del sistema**: los mails y los PDF usan siempre el **color de marca** sobre fondo blanco, para que se lean y se impriman bien. El link público usa el tema de la empresa si está activo y, si no, el color de marca. El ticket térmico y la etiqueta van en blanco y negro.
+- **Fuera del sistema**: los mails y los PDF usan siempre el **color de marca** sobre fondo blanco, para que se lean y se impriman bien. El link público usa el tema de la empresa si está activo y, si no, el color de marca. La etiqueta térmica va en blanco y negro.
 - **Junto con los colores**: logo, favicon generado del logo y nombre del negocio en la pestaña y el menú. El nombre del producto (`APP_NAME`) nunca se muestra al cliente final.
 - Se corrige de paso `--sidebar-primary` en `.dark` de `app.css` si viene con comas (rompe la opacidad), como en SAC-taller.
 
@@ -303,14 +303,12 @@ Hay dos niveles: **la empresa define su identidad** (color de marca y un tema pr
 | `workshop.vat_mode` | `included` | `included`: precios finales con el texto `workshop.prices_text`; `itemized`: precios netos con IVA discriminado |
 | `workshop.vat_rate` | 21 | Alícuota de IVA para `itemized` (porcentaje, admite 10,5 y 27) |
 | `workshop.prices_text` | "Precios con IVA incluido" | Texto del presupuesto en modo `included` |
-| `workshop.intake_receipt_format` | `a4` | `a4` (dos copias) o `thermal` (ticket térmico) |
-| `workshop.thermal_width_mm` | 80 | Ancho del papel térmico: 58 u 80 |
 | `workshop.public_quote_decision` | true | Aceptar o rechazar desde el link público (pregunta 3) |
 | `workshop.pickup_reminder_days` / `abandon_warning_days` / `abandon_days` | 7 / 15 / 90 | Retiro y abandono |
 | `workshop.pickup_code_enabled` | true | Código de retiro para terceros |
 | `workshop.public_link_days_after_close` | 30 | Vigencia del link |
 | `workshop.payment_methods` | efectivo, transferencia, débito, crédito, Mercado Pago | Medios habilitados (subconjunto del enum) |
-| `workshop.label_size` y medidas, `label_copies` | 62×29 mm, 1 | Etiqueta |
+| `workshop.label_size` y medidas | 62×29 mm | Etiqueta térmica del equipo (una por impresión) |
 | `workshop.intake_terms`, `warranty_terms`, `pickup_info` | textos de `lang/es` | Condiciones, garantía, dónde y cuándo retirar |
 | `workshop.status_texts.<estado>` | textos de `lang/es` | Texto al cliente por estado |
 | `messages.<plantilla>.enabled` / `.text` | true / texto de `lang/es` | Aviso activo y párrafo editable de cada aviso |
@@ -388,7 +386,7 @@ Reglas:
 - Cada tipo trae su lista de ítems a probar al recibir el equipo, sembrada y editable en Configuración → Equipos. Por ejemplo, Celular: enciende, pantalla, táctil, cámaras, carga, audio, micrófono, wifi y señal, botones, biometría. Notebook: enciende, pantalla, teclado, touchpad, carga, puertos, wifi, audio.
 - Al ingresar, cada ítem se marca **Funciona**, **No funciona** o **No se pudo probar** (por ejemplo, porque el equipo no enciende), con una observación opcional.
 - Se guarda en la OT (`work_orders.intake_checklist`, json con el texto del ítem copiado, para que cambiar la lista no altere las OT viejas).
-- Se imprime en el comprobante de ingreso (A4 y ticket) y el cliente lo firma: es la prueba del estado en que entró el equipo.
+- Se imprime en el comprobante de ingreso A4 y el cliente lo firma: es la prueba del estado en que entró el equipo.
 - No es obligatorio completarlo, salvo que el negocio lo active (`workshop.intake_checklist_required`).
 
 **Fallas frecuentes** (`common_faults`: `name`, `device_type_id` nullable para las que valen para todos, `sort_order`, `is_active`):
@@ -676,14 +674,14 @@ El presentador `WorkOrderPublicStatus` sirve también para el bot futuro.
 
 | Comprobante | Contenido | Formato |
 |---|---|---|
-| Ingreso | Negocio, OT, fecha, quién recibió, cliente, equipo, falla, accesorios, estado físico, respaldo, "contraseña informada sí o no", diagnóstico y si está abonado, condiciones, QR al link público, código de retiro solo en la copia del cliente, firma | Según `workshop.intake_receipt_format`: A4 con dos copias, o ticket térmico de 58/80 mm (pregunta 7) |
+| Ingreso | Negocio, OT, fecha, quién recibió, cliente, equipo, falla, accesorios, estado físico, respaldo, "contraseña informada sí o no", diagnóstico y si está abonado, condiciones, QR al link público, código de retiro solo en la copia del cliente, firma | A4 con dos copias (pregunta 7) |
 | Presupuesto | Negocio, cliente, equipo, diagnóstico, líneas, total, deducción, saldo, validez, fecha tentativa, texto de precios | A4 |
 | Entrega | Trabajo realizado o motivo de devolución, presupuestos aceptados, cobros, saldo, quién retiró y cómo se identificó, accesorios devueltos, firma | A4 |
 | Certificado de garantía | OT, equipo con serie o IMEI, alcance, fecha de entrega, **válida hasta**, condiciones de garantía, QR al link | A4 (media hoja) |
 
-- **Ticket térmico** (pregunta 7): versión angosta del comprobante de ingreso, en HTML con `@page` del ancho configurado para imprimir directo desde el navegador a la impresora térmica (sin drivers ni servicios locales). Lleva negocio, OT, fecha, cliente, equipo, falla, accesorios, condiciones resumidas, código de retiro y **dos QR**: el del link público (para el cliente) y el **QR interno de la OT**. Se puede imprimir una segunda tira corta para pegar en el equipo.
+- **Sin ticket térmico del comprobante** (pregunta 7): la impresora térmica se usa solo para la etiqueta del equipo.
 - **QR interno**: codifica `APP_URL/ot/{number}`. Escaneado con la cámara del celular abre la ficha de la OT (pide login y respeta permisos). Por eso `work-orders/Show` se diseña **móvil primero**, con las acciones del técnico a mano (tomar, diagnosticar, pausar, marcar lista, notas). La ruta `/ot/{number}` redirige a la ficha y, si la OT no existe o no hay permiso, da 404 o 403 sin revelar datos.
-- **Etiqueta**: se genera al vuelo, sin guardarse. Lleva número de OT, cliente, teléfono, fecha y equipo, más un QR a la OT interna (que pide login). Sale en PDF con el tamaño configurado, o en vista HTML con `@page` para imprimir.
+- **Etiqueta térmica del equipo**: se genera al vuelo, sin guardarse, **una sola por impresión**, en blanco y negro, para pegar en el equipo. Lleva número de OT, cliente, teléfono, fecha y equipo, más un QR a la OT interna (que pide login). Sale en PDF con el tamaño configurado, o en vista HTML con `@page` para imprimir.
 - **dompdf** sin remoto, sin PHP y sin JS, con `chroot`.
 
 ---
@@ -693,7 +691,7 @@ El presentador `WorkOrderPublicStatus` sirve también para el bot futuro.
 - `manifest.webmanifest` generado con el **nombre, el color y el logo del negocio** (íconos PNG desde `logo_raster_path`), `display: standalone` y `start_url: /dashboard`.
 - Service worker mínimo: guarda solo los recursos estáticos del build (JS, CSS, fuentes e íconos) y una página "Sin conexión". **Nunca guarda páginas ni datos** del sistema, porque son privados y cambian.
 - Botón "Instalar en este equipo" en el menú del usuario cuando el navegador lo permite, con instrucciones para iPhone.
-- Abierto desde el ícono, escanear el QR del ticket con la cámara abre la OT dentro de la app.
+- Abierto desde el ícono, escanear el QR de la etiqueta con la cámara abre la OT dentro de la app.
 - Pantallas pensadas para celular primero en lo que usa el técnico: ficha de la OT, sus acciones y la Agenda del día.
 
 ## 16. Inicio e informes
@@ -806,7 +804,7 @@ Cada paso cierra con la definición de terminado: tests de feature con casos 403
 | 1 | Configuración del negocio y base modular (1.6: `Modules`, middleware `module:`, pantalla Módulos): `business_profile`, `settings`, logo, colorimetría y temas por usuario (4.2.1), `BusinessClock`, `BusinessDetails`, remitente de mails; versión, CHANGELOG y CI | base-de-datos → backend → frontend-ux → qa | 2 |
 | 2 | Clientes | base-de-datos → backend → frontend-ux → qa | 1 |
 | 3 | Equipos y catálogo con seeder, checklist de ingreso por tipo y fallas frecuentes | base-de-datos → backend → frontend-ux → qa | 1 |
-| 4 | OT, núcleo: ingreso, estados, asignación, diagnóstico, notas, contraseña, etiqueta, comprobante de ingreso (A4 y ticket térmico con QR), ruta `/ot/{number}`, checklist y fallas frecuentes en el ingreso, PWA (15.1), `documents` | base-de-datos → backend → frontend-ux → seguridad → qa | 3 |
+| 4 | OT, núcleo: ingreso, estados, asignación, diagnóstico, notas, contraseña, etiqueta, comprobante de ingreso A4, etiqueta térmica con QR, ruta `/ot/{number}`, checklist y fallas frecuentes en el ingreso, PWA (15.1), `documents` | base-de-datos → backend → frontend-ux → seguridad → qa | 3 |
 | 5 | Presupuestos, con PDF, IVA configurable, revisiones, ampliaciones y vencimiento | backend → frontend-ux → qa | 1,5 |
 | 6 | Cobros, entrega, garantía, comprobante de entrega y certificado | base-de-datos → backend → frontend-ux → seguridad → qa | 2 |
 | 7 | Avisos (bandeja y mail, `wa.me`), link público con decisión de presupuesto, comando `workshop:daily` | backend → frontend-ux → seguridad → qa | 1,5 |
@@ -832,7 +830,7 @@ Si el usuario aprueba "con todas las recomendaciones", rige la columna Recomenda
 | 4 | ¿Se puede reparar sin presupuesto fuera de la garantía (por ejemplo, un arreglo menor)? | **No en v1**: todo trabajo con cargo pasa por presupuesto, aunque sea de una línea aceptado en el mostrador. Así queda constancia |
 | 5 | ¿Una reparación por garantía extiende el plazo? | **No**: hereda la fecha de vencimiento de la OT original |
 | 6 | ¿Importación de clientes? | **No en v1**. En v1.1, un CSV simple (nombre, celular, mail, documento) para migrar desde planillas, con salteo de duplicados |
-| 7 | ¿Comprobante en A4 o en ticket térmico de 80 mm? | **Resuelta por el usuario: los dos en v1**, configurable. El ticket térmico lleva el QR interno que identifica el equipo y abre la OT desde el celular. Ver sección 15 |
+| 7 | ¿Comprobante en A4 o en ticket térmico de 80 mm? | **Resuelta por el usuario (2026-12-18): el comprobante sale solo en A4**, con dos copias. La impresora térmica imprime una sola etiqueta para el equipo, con el QR interno que lo identifica y abre la OT desde el celular. Ver sección 15 |
 | 8 | ¿Diagnóstico pago por defecto? | **Monto 0 (desactivado) por defecto** y deducible. Cada negocio lo configura en el checklist inicial |
 | 9 | ¿Plazos de garantía, recordatorio y abandono por defecto? | **90, 7, 15 y 90 días**, como en SAC. Recomendar a cada cliente revisar los plazos y el texto de abandono con su asesor |
 | 10 | ¿Campana de notificaciones internas (OT asignada, presupuesto aceptado)? | **No en v1**: Inicio muestra "Mis OT" y "Presupuestos respondidos". Se agrega en v1.1 |

@@ -102,10 +102,18 @@ test('la clave del rol Administrador solo se usa para el invariante del último 
 test('las policies autorizan con el catálogo de permisos', function () {
     // Policies over the user's own data, without permission by design.
     $ownDataPolicies = [];
+    // Policies that delegate in the Policy of the parent model (which checks the permissions).
+    $delegatingPolicies = ['Policies/DocumentPolicy.php'];
 
     foreach (appSources('Policies') as $file => $code) {
         if (in_array(str_replace('\\', '/', $file), $ownDataPolicies, true)) {
             expect($code)->not->toContain('hasRole')->not->toContain('PermissionName::');
+
+            continue;
+        }
+
+        if (in_array(str_replace('\\', '/', $file), $delegatingPolicies, true)) {
+            expect($code)->not->toContain('hasRole')->toContain("->can('view'");
 
             continue;
         }

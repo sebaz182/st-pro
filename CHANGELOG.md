@@ -2,6 +2,20 @@
 
 Todos los cambios importantes de ST Pro. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/). La versión vive en el archivo `VERSION` (única fuente; `config/app.php` la lee).
 
+## [0.5.0] - 2026-12-18
+
+Órdenes de trabajo (paso 4).
+
+### Agregado
+
+- Órdenes de trabajo: ingreso del equipo con cliente y equipo existentes o nuevos, checklist del tipo, fallas, accesorios, estado físico, respaldo autorizado y contraseña cifrada (PIN, contraseña o patrón), con numeración correlativa sin huecos.
+- Estados y acciones: tomar, diagnosticar, fecha tentativa, pausar y reanudar, marcar lista (con resultado), retiro sin reparar, anular y asignar técnico. Cada cambio queda en la línea de tiempo y en el historial; un estado que cambió en el medio da 409.
+- Comprobante de ingreso en A4 con dos copias (cliente y taller), guardado con su SHA-256 e inmutable, con QR al link público y código de retiro solo en la copia del cliente. No hay ticket térmico del comprobante.
+- Etiqueta térmica única con QR interno (`/ot/{número}`) para pegar en el equipo, en HTML o PDF, con el tamaño configurable.
+- Página pública mínima `/r/{token}` con el estado del equipo, sin datos del cliente ni del trabajo, y link regenerable.
+- Notas internas, listado con pestañas y filtros, pestañas OT en las fichas de cliente y de equipo.
+- Configuración > Taller (numeración, monto del diagnóstico, checklist obligatorio, etiqueta, código de retiro y condiciones) y PWA instalable (manifest, íconos, service worker y página sin conexión).
+
 ## [0.4.1] - 2026-12-17
 
 ### Cambiado

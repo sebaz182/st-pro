@@ -15,6 +15,8 @@ use App\Models\DeviceType;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
+use App\Models\WorkOrder;
+use App\Models\WorkOrderNote;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -49,6 +51,8 @@ class ActivityController extends Controller
         'device_model' => DeviceModel::class,
         'device' => Device::class,
         'common_fault' => CommonFault::class,
+        'work_order' => WorkOrder::class,
+        'work_order_note' => WorkOrderNote::class,
     ];
 
     /**

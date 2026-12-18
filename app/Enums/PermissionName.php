@@ -38,10 +38,17 @@ enum PermissionName: string
     case ClientsDelete = 'clients.delete';
     case ClientsHistory = 'clients.history';
 
-    // Core of the work orders; the rest of work_orders.* arrives in Step 4.
+    // Work orders: core (Step 3) and Step 4. The rest (quote, collect, deliver...) arrives with its step.
     case WorkOrdersView = 'work_orders.view';
     case WorkOrdersCreate = 'work_orders.create';
     case WorkOrdersUpdate = 'work_orders.update';
+    case WorkOrdersAssign = 'work_orders.assign';
+    case WorkOrdersDiagnose = 'work_orders.diagnose';
+    case WorkOrdersDecide = 'work_orders.decide';
+    case WorkOrdersCancel = 'work_orders.cancel';
+    case WorkOrdersViewPassword = 'work_orders.view_password';
+    case WorkOrdersHistory = 'work_orders.history';
+    case WorkOrdersNotesAll = 'work_orders.notes_all';
 
     /**
      * Default roles that receive the permission. The administrator is always
@@ -57,9 +64,11 @@ enum PermissionName: string
             self::RolesView, self::RolesCreate, self::RolesUpdate, self::RolesDelete, self::RolesAssign,
             self::ActivityView,
             self::SettingsBusiness, self::SettingsWorkshop, self::SettingsAgenda, self::SettingsModules,
-            self::ClientsDelete, self::ClientsHistory => [DefaultRole::Admin],
+            self::ClientsDelete, self::ClientsHistory, self::WorkOrdersNotesAll => [DefaultRole::Admin],
             self::ClientsView, self::ClientsCreate, self::ClientsUpdate, self::WorkOrdersCreate => [DefaultRole::Admin, DefaultRole::Reception],
-            self::WorkOrdersView, self::WorkOrdersUpdate => [DefaultRole::Admin, DefaultRole::Reception, DefaultRole::Technician],
+            self::WorkOrdersAssign, self::WorkOrdersCancel => [DefaultRole::Admin, DefaultRole::Reception],
+            self::WorkOrdersDiagnose, self::WorkOrdersViewPassword, self::WorkOrdersHistory => [DefaultRole::Admin, DefaultRole::Technician],
+            self::WorkOrdersView, self::WorkOrdersUpdate, self::WorkOrdersDecide => [DefaultRole::Admin, DefaultRole::Reception, DefaultRole::Technician],
         };
     }
 

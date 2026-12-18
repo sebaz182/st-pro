@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PwaInstallDialog from '@/components/PwaInstallDialog.vue';
 import UserInfo from '@/components/UserInfo.vue';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
@@ -30,5 +31,6 @@ const user = computed(() => page.props.auth.user);
                 </DropdownMenuContent>
             </DropdownMenu>
         </SidebarMenuItem>
+        <PwaInstallDialog />
     </SidebarMenu>
 </template>

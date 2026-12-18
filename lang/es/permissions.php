@@ -48,5 +48,6 @@ return [
     'work_orders.view_password' => 'Ver la contraseña o el patrón de desbloqueo del equipo',
     'work_orders.history' => 'Ver el historial de cambios de las órdenes de trabajo',
     'work_orders.notes_all' => 'Editar y borrar las notas internas de otros usuarios',
+    'work_orders.quote' => 'Crear, editar y enviar presupuestos y ampliaciones',
 
 ];

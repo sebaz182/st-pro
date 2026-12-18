@@ -12,6 +12,7 @@ use App\Models\DeviceBrand;
 use App\Models\DeviceModel;
 use App\Models\DeviceType;
 use App\Models\Document;
+use App\Models\Quote;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
@@ -86,6 +87,7 @@ class AppServiceProvider extends ServiceProvider
             'work_order' => WorkOrder::class,
             'work_order_note' => WorkOrderNote::class,
             'document' => Document::class,
+            'quote' => Quote::class,
         ]);
 
         // Minimum 8 characters; in production also mixed case, numbers and

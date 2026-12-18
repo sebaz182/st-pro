@@ -49,6 +49,7 @@ enum PermissionName: string
     case WorkOrdersViewPassword = 'work_orders.view_password';
     case WorkOrdersHistory = 'work_orders.history';
     case WorkOrdersNotesAll = 'work_orders.notes_all';
+    case WorkOrdersQuote = 'work_orders.quote';
 
     /**
      * Default roles that receive the permission. The administrator is always
@@ -67,7 +68,7 @@ enum PermissionName: string
             self::ClientsDelete, self::ClientsHistory, self::WorkOrdersNotesAll => [DefaultRole::Admin],
             self::ClientsView, self::ClientsCreate, self::ClientsUpdate, self::WorkOrdersCreate => [DefaultRole::Admin, DefaultRole::Reception],
             self::WorkOrdersAssign, self::WorkOrdersCancel => [DefaultRole::Admin, DefaultRole::Reception],
-            self::WorkOrdersDiagnose, self::WorkOrdersViewPassword, self::WorkOrdersHistory => [DefaultRole::Admin, DefaultRole::Technician],
+            self::WorkOrdersDiagnose, self::WorkOrdersQuote, self::WorkOrdersViewPassword, self::WorkOrdersHistory => [DefaultRole::Admin, DefaultRole::Technician],
             self::WorkOrdersView, self::WorkOrdersUpdate, self::WorkOrdersDecide => [DefaultRole::Admin, DefaultRole::Reception, DefaultRole::Technician],
         };
     }

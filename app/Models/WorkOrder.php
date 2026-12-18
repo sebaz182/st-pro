@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\LogOptions;
@@ -156,6 +157,38 @@ class WorkOrder extends Model
     public function notes(): HasMany
     {
         return $this->hasMany(WorkOrderNote::class);
+    }
+
+    /** @return HasMany<Quote, $this> */
+    public function quotes(): HasMany
+    {
+        return $this->hasMany(Quote::class)->orderBy('id');
+    }
+
+    /**
+     * The quote waiting for the client's answer (sent or expired); at most one.
+     *
+     * @return HasOne<Quote, $this>
+     */
+    public function pendingQuote(): HasOne
+    {
+        return $this->hasOne(Quote::class)->ofMany(['id' => 'max'], fn (Builder $q) => $q->whereIn('status', ['sent', 'expired']));
+    }
+
+    /**
+     * The open draft; at most one.
+     *
+     * @return HasOne<Quote, $this>
+     */
+    public function draftQuote(): HasOne
+    {
+        return $this->hasOne(Quote::class)->ofMany(['id' => 'max'], fn (Builder $q) => $q->where('status', 'draft'));
+    }
+
+    /** @return HasMany<Quote, $this> */
+    public function acceptedQuotes(): HasMany
+    {
+        return $this->hasMany(Quote::class)->where('status', 'accepted')->orderBy('id');
     }
 
     /** @return MorphMany<Document, $this> */

@@ -38,7 +38,7 @@ final class QrCode
             'eccLevel' => EccLevel::M,
             'scale' => $scale,
             'addQuietzone' => true,
-            'quietzoneSize' => 1,
+            'quietzoneSize' => 4, // the QR standard's quiet zone: phones read it better on a printed label
             'imageTransparent' => false,
             'svgAddXmlHeader' => false,
         ]);

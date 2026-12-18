@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Client;
 use App\Models\Device;
+use App\Models\Quote;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderNote;
 use Illuminate\Database\Seeder;
@@ -39,8 +40,19 @@ class DemoSeeder extends Seeder
 
                 if ($state === 'inRepair') {
                     WorkOrderNote::factory()->create(['work_order_id' => $order->id]);
+                    // Accepted quote of the work order in repair.
+                    Quote::factory()->forWorkOrder($order)->accepted('counter')->itemized()->withLines()->create();
+                }
+
+                if ($state === 'awaitingApproval') {
+                    // Quote waiting for the client's answer.
+                    Quote::factory()->forWorkOrder($order)->sent()->included()->withLines()->create();
                 }
             }
+
+            // Expired quote (to accept it out of term in the manual QA).
+            $expiredOrder = WorkOrder::factory()->awaitingApproval()->create(['number' => $next++]);
+            Quote::factory()->forWorkOrder($expiredOrder)->expired()->included()->withLines()->create();
 
             WorkOrder::factory()->received()->overdue()->create(['number' => $next++, 'estimated_delivery_on' => now()->subDays(2)->toDateString()]);
         });
@@ -48,5 +60,10 @@ class DemoSeeder extends Seeder
         // Keep the numbering in step with the demo rows.
         $max = (int) WorkOrder::withTrashed()->max('number');
         DB::table('sequences')->updateOrInsert(['name' => 'work_orders'], ['last_value' => $max, 'created_at' => now(), 'updated_at' => now()]);
+
+        // Quote numbers: keep the sequence above the demo ones (never lower it).
+        $maxQuote = (int) Quote::query()->max('number');
+        $current = (int) DB::table('sequences')->where('name', 'quotes')->value('last_value');
+        DB::table('sequences')->updateOrInsert(['name' => 'quotes'], ['last_value' => max($maxQuote, $current), 'created_at' => now(), 'updated_at' => now()]);
     }
 }

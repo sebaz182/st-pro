@@ -10,7 +10,7 @@ Sistema chico y configurable para **servicios técnicos** de reparación de equi
 - **Paso 1 terminado** (2026-12-17, versión 0.2.0): configuración del negocio (datos, logo, apariencia y regional), color de marca y tema de la empresa, tema por usuario, sistema modular (Agenda prendible; Stock, WhatsApp y Reserva online "Próximamente"), parámetros (`AppSettings`), mails con el nombre del negocio y CI en GitHub Actions. Revisión de seguridad con hallazgos corregidos. 657 tests y smoke de navegador en verde.
 - **Paso 2 terminado** (2026-12-17, versión 0.3.0): Clientes con búsqueda normalizada, aviso de duplicados, alta rápida reutilizable (`QuickClientDialog`), historial y permisos para Recepción. Incluye el arreglo de los colores del negocio (selectores `html:root`, `html.dark`, `html.theme-brand`).
 - **Paso 3 terminado** (2026-12-17, versión 0.4.0): catálogo de equipos (tipos con checklist, marcas, modelos, fallas frecuentes), equipos de clientes con IMEI y aviso de serie conocida, formulario reutilizable `DeviceFields`, menú lateral plegable y `DestructiveCommandGuard` (bloquea comandos destructivos sobre `st_pro`; para probar un `down()` usar `DB_DATABASE=st_pro_test`). Ojo: correr `db:seed` en una instalación viva repone lo que el negocio borró del catálogo.
-- **Próximo:** Paso 4, núcleo de órdenes de trabajo: ingreso con checklist y fallas, estados, diagnóstico, comprobante A4 y ticket térmico con QR, PWA.
+- **Paso 4 en curso** (rama `feature/ordenes`): diseño aprobado el 2026-12-18 en `docs/modulos/ordenes-de-trabajo.md` (decisiones en su sección 12). Ingreso con checklist y fallas, estados, diagnóstico, comprobante A4, etiqueta térmica con QR, página pública mínima, Configuración → Taller y PWA. Sigue la implementación: base-de-datos → backend → frontend-ux → seguridad → qa.
 - **Antivirus:** la PC tiene ESET; `tests/` está excluida porque `LogoHardeningTest.php` lleva muestras de ataques.
 - `main` protegida (sin force push ni borrado, sin PR obligatorio). Trabajo en ramas `feature/*` que se mergean con `--no-ff`.
 - **Autorización:** el chequeo de permisos de spatie está desactivado (`register_permission_check_method = false`) y lo hace un `Gate::before` propio en `AppServiceProvider`, que además niega los permisos de módulos apagados. Toda ruta de un módulo lleva el middleware `module:<clave>` (lo exige un test).
@@ -30,7 +30,7 @@ Sistema chico y configurable para **servicios técnicos** de reparación de equi
 - **Agenda con turnos** que carga el personal. La reserva online queda para más adelante.
 - **Presupuestos de reparación** con aprobación del cliente (también desde el link público), y **garantía de reparación**.
 - **IVA configurable** en presupuestos: precios finales o IVA discriminado.
-- **Ticket térmico** con QR que identifica el equipo y abre la OT desde el celular, en v1.
+- **Etiqueta térmica** con QR que identifica el equipo y abre la OT desde el celular, en v1: una sola etiqueta por impresión, para pegar en el equipo. El comprobante de ingreso sale solo en A4 (dos copias); no hay ticket térmico del comprobante.
 - **Hosting todo individual**: un servidor por cliente; el deploy masivo va por SSH.
 
 ## Stack (igual que SAC Mandritta)
